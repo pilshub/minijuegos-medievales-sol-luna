@@ -1,0 +1,1172 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#ead7b4">
+    <meta name="description" content="La Fragua del Herrero: forja una espada con ritmo y precisión.">
+    <title>La Fragua del Herrero · Minijuegos Medievales</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+      .forge-page .game-main {
+        padding-top: clamp(1rem, 4vw, 2rem);
+      }
+
+      .forge-board .hud,
+      .forge-board .overlay {
+        grid-column: 1 / -1;
+      }
+
+      .forge-side {
+        display: grid;
+        align-content: start;
+        gap: 0.85rem;
+      }
+
+      .forge-side .game-panel {
+        padding: 1rem;
+      }
+
+      .forge-side h2,
+      .forge-side h3 {
+        font-size: 1.25rem;
+      }
+
+      .forge-controls {
+        display: grid;
+        gap: 0.65rem;
+      }
+
+      .forge-controls .controls {
+        margin-top: 0.25rem;
+      }
+
+      .forge-controls .control-btn {
+        min-height: 54px;
+      }
+
+      .heat-meter {
+        margin-top: 0.75rem;
+      }
+
+      .heat-label {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.3rem;
+        color: var(--ink-faint);
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+      }
+
+      .precision-track {
+        position: relative;
+        height: 1.05rem;
+        overflow: hidden;
+        background: var(--paper-deep);
+        border: 1px solid var(--line);
+      }
+
+      .precision-zone {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 48%;
+        width: 22%;
+        background: rgba(168, 119, 53, 0.75);
+        border-inline: 2px solid var(--gold);
+      }
+
+      .precision-marker {
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 0.38rem;
+        background: var(--oxblood);
+        box-shadow: 0 0 0 1px var(--cream);
+        transform: translateX(-50%);
+        transition: left 45ms linear;
+      }
+
+      .quench-track .precision-zone {
+        left: 38%;
+        width: 16%;
+        background: rgba(65, 84, 100, 0.85);
+        border-color: var(--slate);
+      }
+
+      .quench-track .precision-marker {
+        background: var(--slate);
+      }
+
+      .pattern-box {
+        margin-top: 0.75rem;
+        padding: 0.75rem;
+        background: rgba(255, 245, 217, 0.58);
+        border: 1px solid var(--line-light);
+      }
+
+      .pattern-box p {
+        margin: 0 0 0.55rem;
+        color: var(--ink-faint);
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+      }
+
+      .pattern-display {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        min-height: 2.5rem;
+      }
+
+      .pattern-step {
+        display: inline-flex;
+        width: 2.2rem;
+        height: 2.2rem;
+        align-items: center;
+        justify-content: center;
+        color: var(--ink-soft);
+        background: var(--paper);
+        border: 1px solid var(--line);
+        font-family: var(--font-display);
+        font-size: 1.1rem;
+        font-weight: 700;
+      }
+
+      .pattern-step.is-next {
+        color: var(--cream);
+        background: var(--oxblood);
+        border-color: var(--oxblood-dark);
+        box-shadow: 0 0 0 3px rgba(112, 46, 45, 0.18);
+      }
+
+      .pattern-step.is-done {
+        color: var(--forest-dark);
+        background: #d4dfc9;
+        border-color: var(--forest);
+      }
+
+      .result-overlay {
+        overflow-y: auto;
+      }
+
+      .result-overlay .overlay-inner {
+        width: min(100%, 38rem);
+      }
+
+      .result-summary {
+        margin-bottom: 1rem !important;
+      }
+
+      .result-breakdown {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.45rem 1rem;
+        max-width: 23rem;
+        margin: 0 auto 1.4rem;
+        padding: 0.9rem;
+        color: var(--cream);
+        text-align: left;
+        border: 1px solid rgba(216, 182, 111, 0.55);
+      }
+
+      .result-breakdown dt {
+        color: #f0dcae;
+      }
+
+      .result-breakdown dd {
+        margin: 0;
+        color: var(--gold-light);
+        font-weight: 700;
+        text-align: right;
+      }
+
+      .forge-note {
+        min-height: 2.7rem;
+      }
+
+      .control-btn[aria-disabled="true"],
+      .control-btn.is-unavailable,
+      .control-btn[data-available="false"] {
+        color: var(--ink-soft);
+        background: var(--paper-deep);
+        border-color: var(--line);
+        box-shadow: 0 0.2rem 0 var(--line);
+      }
+
+      .control-btn[aria-disabled="true"]:hover,
+      .control-btn.is-unavailable:hover,
+      .control-btn[data-available="false"]:hover {
+        background: #ddc497;
+      }
+
+      @media (min-width: 40rem) {
+        .forge-board .game-stage {
+          grid-column: 1;
+        }
+
+        .forge-side {
+          grid-column: 2;
+        }
+      }
+    </style>
+  </head>
+  <body class="game-page forge-page">
+    <a class="skip-link" href="#juego">Saltar al yunque</a>
+    <div class="site-shell">
+      <div class="page-frame">
+        <main class="game-main" id="juego">
+          <nav class="game-nav" aria-label="Navegación del juego">
+            <a class="back-link" href="index.html">← Volver al códice</a>
+            <p class="kicker">Miniatura 02 · Precisión</p>
+          </nav>
+
+          <header class="game-heading">
+            <p class="kicker">La Fragua del Herrero</p>
+            <h1 class="game-title">Una buena hoja escucha al martillo.</h1>
+            <p class="game-subtitle">Cuatro ciclos de oficio: golpea el rojo, enfría el instante y sigue la veta. La precisión vale más que el ruido.</p>
+          </header>
+
+          <section class="game-board forge-board" aria-label="Partida de La Fragua del Herrero">
+            <div class="overlay" id="mj-titulo">
+              <div class="overlay-inner">
+                <p class="kicker">Oficio y precisión · 3–4 min</p>
+                <h2>La Fragua del Herrero</h2>
+                <p>Completa cuatro ciclos. En FORJA, golpea cuando el marcador entre en la zona dorada. En TEMPLADO, sumerge el metal en la ventana azul. En PULIDO, repite la secuencia izquierda/derecha.</p>
+                <p class="game-note" style="color: #f0dcae;">Teclado: <strong>Espacio</strong> martillo / lima izquierda · <strong>T</strong> templar / lima derecha · <strong>A</strong> agua · <strong>Enter</strong> entregar.</p>
+                <button class="button button-primary" id="btn-jugar" type="button">▶ JUGAR</button>
+              </div>
+            </div>
+
+            <div id="mj-hud" class="hud" hidden>
+              <div class="hud-row">
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Ciclo</span>
+                  <strong class="hud-stat-value" id="cycle-value">1/4</strong>
+                </div>
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Fase</span>
+                  <strong class="hud-stat-value" id="phase-value">Forja</strong>
+                </div>
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Calidad</span>
+                  <strong class="hud-stat-value" id="quality-value">0/100</strong>
+                </div>
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Golpes</span>
+                  <strong class="hud-stat-value" id="hits-value">0</strong>
+                </div>
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Precisión</span>
+                  <strong class="hud-stat-value" id="accuracy-value">—</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="game-stage">
+              <canvas class="game-canvas" id="game-canvas" width="960" height="540" aria-label="Taller del herrero: fragua, yunque y hoja en proceso" role="img"></canvas>
+            </div>
+
+            <aside class="forge-side" aria-label="Panel de oficio">
+              <div class="game-panel">
+                <h2>Estado del metal</h2>
+                <p id="game-message" class="message forge-note" role="status" aria-live="polite">Pulsa JUGAR para encender la fragua.</p>
+                <div class="heat-meter">
+                  <div class="heat-label"><span>Temperatura de forja</span><strong id="heat-value">—</strong></div>
+                  <div class="precision-track" id="heat-track" aria-hidden="true">
+                    <div class="precision-zone" id="heat-zone"></div>
+                    <div class="precision-marker" id="heat-marker"></div>
+                  </div>
+                </div>
+                <div class="heat-meter">
+                  <div class="heat-label"><span>Temple descendente</span><strong id="quench-value">—</strong></div>
+                  <div class="precision-track quench-track" id="quench-track" aria-hidden="true">
+                    <div class="precision-zone" id="quench-zone"></div>
+                    <div class="precision-marker" id="quench-marker"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="game-panel forge-controls">
+                <h2>Herramientas</h2>
+                <div class="controls" aria-label="Acciones de la fragua">
+                  <button class="control-btn" id="bt-martillo" type="button" aria-label="Golpear el hierro con el martillo">⚒ Martillo</button>
+                  <button class="control-btn" id="bt-templar" type="button" aria-label="Pasar al templado o limar hacia la izquierda">♨ Templar</button>
+                  <button class="control-btn" id="bt-agua" type="button" aria-label="Sumergir la hoja en agua">◈ Agua</button>
+                  <button class="control-btn" id="bt-entregar" type="button" aria-label="Entregar la espada">⚑ Entregar</button>
+                </div>
+                <p class="game-note" id="action-note">Dos o tres golpes buenos bastan para dar forma al ciclo.</p>
+              </div>
+
+              <div class="game-panel pattern-box">
+                <p>Patrón de pulido · izquierda / derecha</p>
+                <div class="pattern-display" id="pattern-display" aria-live="polite"><span class="game-note">Aparece al templar.</span></div>
+              </div>
+
+              <div class="game-panel">
+                <h3>La regla del taller</h3>
+                <p>Pocos golpes exactos forjan mejor. Cada error deja desgaste: el brillo baja, aparecen grietas y la letra final no perdona el exceso.</p>
+              </div>
+
+              <div class="overlay result-overlay" id="result-overlay" hidden>
+                <div class="overlay-inner">
+                  <p class="kicker">Hoja terminada · evaluación del maestro</p>
+                  <h2 id="result-title">Una espada digna de su vaina</h2>
+                  <p class="result-summary" id="result-summary"></p>
+                  <dl class="result-breakdown">
+                    <dt>Puntuación</dt><dd id="result-score">—</dd>
+                    <dt>Precisión de forja</dt><dd id="result-precision">—</dd>
+                    <dt>Temples excelentes</dt><dd id="result-temples">—</dd>
+                    <dt>Pasadas correctas</dt><dd id="result-polish">—</dd>
+                    <dt>Golpes malos / fallos</dt><dd id="result-mistakes">—</dd>
+                    <dt>Récord guardado</dt><dd id="result-record">—</dd>
+                  </dl>
+                  <button class="button button-primary" id="bt-rehacer" type="button">↻ Volver a forjar</button>
+                </div>
+              </div>
+            </aside>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        'use strict';
+
+        const $ = (selector) => document.querySelector(selector);
+        const canvas = $('#game-canvas');
+        const ctx = canvas.getContext('2d');
+        const overlay = $('#mj-titulo');
+        const resultOverlay = $('#result-overlay');
+        const hud = $('#mj-hud');
+        const message = $('#game-message');
+        const actionNote = $('#action-note');
+        const patternDisplay = $('#pattern-display');
+        const heatMarker = $('#heat-marker');
+        const heatZone = $('#heat-zone');
+        const quenchMarker = $('#quench-marker');
+        const heatValue = $('#heat-value');
+        const quenchValue = $('#quench-value');
+        const cycleValue = $('#cycle-value');
+        const phaseValue = $('#phase-value');
+        const qualityValue = $('#quality-value');
+        const hitsValue = $('#hits-value');
+        const accuracyValue = $('#accuracy-value');
+        const resultTitle = $('#result-title');
+        const resultSummary = $('#result-summary');
+        const resultScore = $('#result-score');
+        const resultPrecision = $('#result-precision');
+        const resultTemples = $('#result-temples');
+        const resultPolish = $('#result-polish');
+        const resultMistakes = $('#result-mistakes');
+        const resultRecord = $('#result-record');
+        const hammerButton = $('#bt-martillo');
+        const temperButton = $('#bt-templar');
+        const waterButton = $('#bt-agua');
+        const deliverButton = $('#bt-entregar');
+        const replayButton = $('#bt-rehacer');
+        const gameHeading = document.querySelector('.game-heading');
+
+        const WORLD_WIDTH = 960;
+        const WORLD_HEIGHT = 540;
+        const RECORD_KEY = 'medieval.fragua.record';
+        const cycleSettings = [
+          { heatWidth: 28, speed: 30, pattern: ['L', 'R', 'L'] },
+          { heatWidth: 25, speed: 34, pattern: ['R', 'L', 'R', 'L'] },
+          { heatWidth: 22, speed: 38, pattern: ['L', 'R', 'R', 'L'] },
+          { heatWidth: 19, speed: 42, pattern: ['R', 'L', 'R', 'L', 'R'] }
+        ];
+
+        let dpr = 1;
+        let lastFrame = performance.now();
+        let state = createInitialState();
+
+        function createInitialState() {
+          return {
+            session: 'title',
+            stage: 'forja',
+            cycle: 1,
+            temperature: 12,
+            temperatureDirection: 1,
+            quench: 100,
+            form: 0,
+            formReady: false,
+            pattern: [],
+            patternIndex: 0,
+            paused: false,
+            pausedByVisibility: false,
+            totalForgeHits: 0,
+            goodHits: 0,
+            closeHits: 0,
+            badHits: 0,
+            excellentQuenches: 0,
+            quenchAttempts: 0,
+            polishInputs: 0,
+            polishCorrect: 0,
+            mistakes: 0,
+            completedCycles: 0,
+            sparks: [],
+            cracks: [],
+            effects: []
+          };
+        }
+
+        function clamp(value, min, max) {
+          return Math.max(min, Math.min(max, value));
+        }
+
+        function loadRecord() {
+          try {
+            const raw = localStorage.getItem(RECORD_KEY);
+            if (!raw) return { score: 0, rank: 'E' };
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object') throw new Error('invalid record');
+            return {
+              score: Number.isFinite(parsed.score) ? clamp(Math.round(parsed.score), 0, 100) : 0,
+              rank: typeof parsed.rank === 'string' ? parsed.rank.slice(0, 1) : 'E'
+            };
+          } catch (error) {
+            return { score: 0, rank: 'E' };
+          }
+        }
+
+        function saveRecord(score, rank) {
+          const previous = loadRecord();
+          const record = score > previous.score ? { score, rank } : previous;
+          try {
+            localStorage.setItem(RECORD_KEY, JSON.stringify(record));
+          } catch (error) {
+            // El navegador puede negar storage; no se interrumpe la forja.
+          }
+          return record;
+        }
+
+        function startGame() {
+          state = createInitialState();
+          state.session = 'playing';
+          overlay.style.display = 'none';
+          resultOverlay.hidden = true;
+          hud.hidden = false;
+          document.body.classList.add('is-started');
+          gameHeading.style.display = 'none';
+          announce('El hierro está al rojo. Espera la zona dorada y golpea con calma.');
+          updatePattern();
+          updateUI();
+        }
+
+        function announce(text, mood = '') {
+          message.textContent = text;
+          message.classList.remove('is-good', 'is-warn');
+          if (mood) message.classList.add(`is-${mood}`);
+        }
+
+        function addEffect(x, y, text, color) {
+          state.effects.push({ x, y, text, color, life: 1, maxLife: 1 });
+          if (state.effects.length > 24) state.effects.shift();
+        }
+
+        function currentSettings() {
+          return cycleSettings[state.cycle - 1];
+        }
+
+        function currentHeatZone() {
+          const width = currentSettings().heatWidth;
+          const center = 58 - (state.cycle - 1) * 1.5;
+          return { start: center - width / 2, end: center + width / 2, center, width };
+        }
+
+        function currentQuenchZone() {
+          const width = 16 - (state.cycle - 1) * 1;
+          const center = 47;
+          return { start: center - width / 2, end: center + width / 2, center, width };
+        }
+
+        function hitHammer() {
+          if (state.session !== 'playing') {
+            announce('Pulsa JUGAR para encender la fragua.');
+            return;
+          }
+          if (state.stage === 'pulido') {
+            polishStep('L');
+            return;
+          }
+          if (state.stage === 'temple') {
+            announce('Ahora enfría el metal: pulsa Agua en la ventana azul.', 'warn');
+            return;
+          }
+          if (state.stage === 'forja-lista') {
+            state.badHits += 1;
+            state.mistakes += 1;
+            state.form = Math.max(100, state.form - 4);
+            addCrack();
+            announce('La forma ya está lista; otro golpe solo desgasta la hoja.', 'warn');
+            updateUI();
+            return;
+          }
+
+          const zone = currentHeatZone();
+          state.totalForgeHits += 1;
+          const distance = Math.abs(state.temperature - zone.center);
+          if (state.temperature >= zone.start && state.temperature <= zone.end) {
+            state.goodHits += 1;
+            state.form += 40;
+            addSparkBurst('#d8b66f', 9);
+            addEffect(485, 284, '¡JUSTO!', '#d8b66f');
+            announce(`Golpe exacto. La hoja gana forma (${Math.min(100, Math.round(state.form))}%).`, 'good');
+          } else if (distance <= zone.width / 2 + 9) {
+            state.closeHits += 1;
+            state.form += 23;
+            addSparkBurst('#c7a774', 4);
+            addEffect(485, 284, 'Cerca', '#f0dcae');
+            announce(`Golpe cercano: toma forma, pero deja algo de desgaste (${Math.min(100, Math.round(state.form))}%).`);
+          } else {
+            state.badHits += 1;
+            state.mistakes += 1;
+            state.form = Math.max(0, state.form - 5);
+            addCrack();
+            addEffect(485, 284, '¡CRAC!', '#702e2d');
+            announce('Golpe fuera de tiempo: una grieta recorre el metal.', 'warn');
+          }
+          if (state.form >= 100) {
+            state.formReady = true;
+            state.stage = 'forja-lista';
+            announce('La hoja ya tiene forma. Pulsa Templar para pasarla al agua.', 'good');
+          }
+          updateUI();
+        }
+
+        function moveToTemper() {
+          if (state.session !== 'playing') {
+            announce('Pulsa JUGAR para encender la fragua.');
+            return;
+          }
+          if (state.stage === 'pulido') {
+            polishStep('R');
+            return;
+          }
+          if (state.stage === 'temple') {
+            announce('La hoja espera el agua: pulsa Agua cuando el marcador toque el azul.', 'warn');
+            return;
+          }
+          if (state.stage !== 'forja-lista') {
+            announce(`Aún falta forma: lleva ${Math.min(100, Math.round(state.form))}%. Necesitas uno o dos golpes más dentro del oro.`, 'warn');
+            addEffect(485, 284, 'AÚN NO', '#702e2d');
+            updateUI();
+            return;
+          }
+          state.stage = 'temple';
+          state.quench = 100;
+          announce('Temple: el metal baja. Pulsa Agua dentro de la ventana azul.', 'good');
+          updateUI();
+        }
+
+        function quenchMetal() {
+          if (state.session !== 'playing') {
+            announce('Pulsa JUGAR para encender la fragua.');
+            return;
+          }
+          if (state.stage !== 'temple') {
+            announce(state.stage === 'forja-lista' ? 'Primero pulsa Templar para llevar la hoja al agua.' : 'El agua espera a la fase de templado.', 'warn');
+            return;
+          }
+          state.quenchAttempts += 1;
+          const zone = currentQuenchZone();
+          if (state.quench >= zone.start && state.quench <= zone.end) {
+            state.excellentQuenches += 1;
+            addSteam(true);
+            addEffect(485, 310, 'TEMPLE PERFECTO', '#9ec4d7');
+            announce('Temple excelente: el acero canta sin quebrarse.', 'good');
+          } else {
+            state.badHits += 1;
+            state.mistakes += 1;
+            addSteam(false);
+            addCrack();
+            addEffect(485, 310, 'VAPOR Y GRIETA', '#702e2d');
+            announce(state.quench > zone.end ? 'Demasiado pronto: el metal aún arde.' : 'Demasiado tarde: la hoja ya perdió calor.', 'warn');
+          }
+          state.stage = 'pulido';
+          state.pattern = currentSettings().pattern.slice();
+          state.patternIndex = 0;
+          updatePattern();
+          announce(`${state.stage === 'pulido' ? 'Pulido' : ''}: sigue la secuencia con Lima izquierda y Lima derecha.`);
+          updateUI();
+        }
+
+        function polishStep(direction) {
+          if (state.session !== 'playing') {
+            announce('Pulsa JUGAR para encender la fragua.');
+            return;
+          }
+          if (state.stage !== 'pulido') {
+            announce('La lima entra después del templado. Primero completa la fase que indica el panel.', 'warn');
+            return;
+          }
+          state.polishInputs += 1;
+          const expected = state.pattern[state.patternIndex];
+          if (direction === expected) {
+            state.polishCorrect += 1;
+            state.patternIndex += 1;
+            addSparkBurst('#d8b66f', 3);
+            announce(`Pasada ${state.patternIndex}/${state.pattern.length}: la veta queda limpia.`, 'good');
+            if (state.patternIndex >= state.pattern.length) finishCycle();
+          } else {
+            state.badHits += 1;
+            state.mistakes += 1;
+            state.patternIndex = Math.max(0, state.patternIndex - 1);
+            addCrack();
+            announce(`Dirección incorrecta. La veta retrocede a ${state.patternIndex}/${state.pattern.length}.`, 'warn');
+          }
+          updatePattern();
+          updateUI();
+        }
+
+        function finishCycle() {
+          state.completedCycles += 1;
+          if (state.completedCycles >= 4) {
+            state.stage = 'completa';
+            announce('Los cuatro ciclos están terminados. Entrega la espada para conocer su letra.', 'good');
+            actionNote.textContent = 'La hoja está lista: Entregar fija la evaluación y guarda el récord.';
+            return;
+          }
+          const finished = state.cycle;
+          state.cycle += 1;
+          state.stage = 'forja';
+          state.temperature = 12;
+          state.temperatureDirection = 1;
+          state.form = 0;
+          state.formReady = false;
+          state.quench = 100;
+          state.pattern = [];
+          state.patternIndex = 0;
+          updatePattern();
+          announce(`Ciclo ${finished} completo. El herrero calienta otra sección: comienza el ciclo ${state.cycle}.`, 'good');
+        }
+
+        function deliverSword() {
+          if (state.session !== 'playing') {
+            announce('Pulsa JUGAR para encender la fragua.');
+            return;
+          }
+          if (state.stage !== 'completa') {
+            announce(`La espada aún no está lista: completa los cuatro ciclos (vas ${state.completedCycles}/4).`, 'warn');
+            addEffect(480, 190, 'AÚN EN FORJA', '#702e2d');
+            updateUI();
+            return;
+          }
+          const evaluation = calculateEvaluation();
+          const record = saveRecord(evaluation.score, evaluation.rank);
+          state.session = 'delivered';
+          resultTitle.textContent = `Rango ${evaluation.rank} · ${evaluation.name}`;
+          resultSummary.textContent = evaluation.summary;
+          resultScore.textContent = `${evaluation.score}/100`;
+          resultPrecision.textContent = `${evaluation.forgePrecision}%`;
+          resultTemples.textContent = `${evaluation.excellentQuenches}/4`;
+          resultPolish.textContent = `${evaluation.polishPrecision}%`;
+          resultMistakes.textContent = `${state.mistakes}`;
+          resultRecord.textContent = `${record.rank} · ${record.score}/100`;
+          resultOverlay.hidden = false;
+          announce(`Espada entregada: rango ${evaluation.rank}, ${evaluation.score} sobre 100.`, 'good');
+          updateUI();
+        }
+
+        function calculateEvaluation() {
+          const forgePrecision = Math.round((state.goodHits / Math.max(1, state.totalForgeHits)) * 100);
+          const polishPrecision = Math.round((state.polishCorrect / Math.max(1, state.polishInputs)) * 100);
+          const score = clamp(Math.round(
+            forgePrecision * 0.55 +
+            (state.excellentQuenches / 4) * 20 +
+            polishPrecision * 0.25 -
+            state.mistakes * 3
+          ), 0, 100);
+          let rank = 'E';
+          let name = 'hoja de práctica';
+          if (score >= 90) { rank = 'S'; name = 'obra maestra'; }
+          else if (score >= 78) { rank = 'A'; name = 'espada de caballero'; }
+          else if (score >= 65) { rank = 'B'; name = 'hoja fiable'; }
+          else if (score >= 50) { rank = 'C'; name = 'espada humilde'; }
+          else if (score >= 35) { rank = 'D'; name = 'hoja mellada'; }
+          const summary = rank === 'S'
+            ? 'Pocos golpes, ninguna duda: el filo parece guardar la luz de la fragua.'
+            : rank === 'A' || rank === 'B'
+              ? 'Un trabajo sólido. La hoja tiene carácter y servirá bien a quien la lleve.'
+              : 'La hoja está terminada, aunque el fuego dejó algunas lecciones en el acero.';
+          return { score, rank, name, summary, forgePrecision, polishPrecision, excellentQuenches: state.excellentQuenches };
+        }
+
+        function addSparkBurst(color, count) {
+          for (let index = 0; index < count; index += 1) {
+            state.sparks.push({
+              x: 455 + Math.random() * 60,
+              y: 275 + Math.random() * 15,
+              vx: (Math.random() - 0.5) * 90,
+              vy: -40 - Math.random() * 90,
+              size: 2 + Math.random() * 3,
+              color,
+              life: 0.55 + Math.random() * 0.35
+            });
+          }
+        }
+
+        function addSteam(excellent) {
+          for (let index = 0; index < 9; index += 1) {
+            state.sparks.push({
+              x: 455 + Math.random() * 70,
+              y: 325 + Math.random() * 12,
+              vx: (Math.random() - 0.5) * 40,
+              vy: -35 - Math.random() * 55,
+              size: 5 + Math.random() * 5,
+              color: excellent ? '#9ec4d7' : '#e3d6bb',
+              life: 0.8 + Math.random() * 0.5
+            });
+          }
+        }
+
+        function addCrack() {
+          state.cracks.push({
+            x: 446 + Math.random() * 70,
+            y: 276 + Math.random() * 14,
+            length: 14 + Math.random() * 18,
+            tilt: (Math.random() - 0.5) * 0.8
+          });
+          if (state.cracks.length > 10) state.cracks.shift();
+        }
+
+        function updateParticles(dt) {
+          state.sparks.forEach((particle) => {
+            particle.life -= dt;
+            particle.x += particle.vx * dt;
+            particle.y += particle.vy * dt;
+            particle.vy += 50 * dt;
+          });
+          state.sparks = state.sparks.filter((particle) => particle.life > 0);
+          state.effects.forEach((effect) => {
+            effect.life -= dt;
+            effect.y -= 18 * dt;
+          });
+          state.effects = state.effects.filter((effect) => effect.life > 0);
+        }
+
+        function updateStage(dt) {
+          const settings = currentSettings();
+          if (state.stage === 'forja') {
+            state.temperature += state.temperatureDirection * settings.speed * dt;
+            if (state.temperature >= 100) { state.temperature = 100; state.temperatureDirection = -1; }
+            if (state.temperature <= 0) { state.temperature = 0; state.temperatureDirection = 1; }
+          }
+          if (state.stage === 'temple') {
+            state.quench = Math.max(0, state.quench - (settings.speed + 8) * dt);
+          }
+          updateParticles(dt);
+        }
+
+        function updatePattern() {
+          patternDisplay.replaceChildren();
+          if (state.stage !== 'pulido') {
+            const text = document.createElement('span');
+            text.className = 'game-note';
+            text.textContent = state.stage === 'completa' ? 'Los cuatro patrones están limpios.' : 'Aparece al templar.';
+            patternDisplay.append(text);
+            return;
+          }
+          state.pattern.forEach((step, index) => {
+            const element = document.createElement('span');
+            element.className = 'pattern-step';
+            element.textContent = step === 'L' ? '◀' : '▶';
+            if (index < state.patternIndex) element.classList.add('is-done');
+            if (index === state.patternIndex) element.classList.add('is-next');
+            element.setAttribute('aria-label', `${index + 1}: ${step === 'L' ? 'izquierda' : 'derecha'}${index === state.patternIndex ? ', siguiente' : ''}`);
+            patternDisplay.append(element);
+          });
+        }
+
+        function updateUI() {
+          const settings = currentSettings();
+          const zone = currentHeatZone();
+          const quenchZone = currentQuenchZone();
+          const isForja = state.stage === 'forja' || state.stage === 'forja-lista';
+          cycleValue.textContent = `${Math.min(state.cycle, 4)}/4`;
+          phaseValue.textContent = state.stage === 'forja' || state.stage === 'forja-lista' ? 'Forja' : state.stage === 'temple' ? 'Templado' : state.stage === 'pulido' ? 'Pulido' : state.stage === 'completa' ? 'Lista' : 'Entregada';
+          qualityValue.textContent = `${calculateProvisionalScore()}/100`;
+          hitsValue.textContent = `${state.totalForgeHits}`;
+          accuracyValue.textContent = state.totalForgeHits ? `${Math.round((state.goodHits / state.totalForgeHits) * 100)}%` : '—';
+          heatValue.textContent = isForja ? `${Math.round(state.temperature)}%` : '—';
+          quenchValue.textContent = state.stage === 'temple' ? `${Math.round(state.quench)}%` : '—';
+          heatMarker.style.left = `${state.temperature}%`;
+          heatZone.style.left = `${zone.start}%`;
+          heatZone.style.width = `${zone.width}%`;
+          quenchMarker.style.left = `${state.quench}%`;
+          $('#quench-zone').style.left = `${quenchZone.start}%`;
+          $('#quench-zone').style.width = `${quenchZone.width}%`;
+
+          if (state.stage === 'pulido') {
+            hammerButton.textContent = '◀ Lima';
+            hammerButton.setAttribute('aria-label', 'Limar hacia la izquierda');
+            temperButton.textContent = 'Lima ▶';
+            temperButton.setAttribute('aria-label', 'Limar hacia la derecha');
+            actionNote.textContent = `Pulido: sigue ${state.pattern.length} pasadas. Ahora toca ${state.pattern[state.patternIndex] === 'L' ? 'izquierda' : 'derecha'}.`;
+          } else {
+            hammerButton.textContent = '⚒ Martillo';
+            hammerButton.setAttribute('aria-label', 'Golpear el hierro con el martillo');
+            temperButton.textContent = state.stage === 'forja-lista' ? '♨ Pasar a templado' : '♨ Templar';
+            temperButton.setAttribute('aria-label', 'Pasar al templado');
+            if (state.stage === 'forja') actionNote.textContent = 'Dos o tres golpes buenos bastan para dar forma al ciclo.';
+            if (state.stage === 'forja-lista') actionNote.textContent = 'La forma mínima está lista: pasa al templado.';
+            if (state.stage === 'temple') actionNote.textContent = 'El metal desciende: pulsa Agua en la ventana azul.';
+            if (state.stage === 'completa') actionNote.textContent = 'La hoja está lista: Entregar fija la evaluación y guarda el récord.';
+          }
+          waterButton.textContent = state.stage === 'temple' ? '◈ Sumergir ahora' : '◈ Agua';
+          waterButton.setAttribute('aria-label', state.stage === 'temple' ? 'Sumergir la hoja ahora' : 'Sumergir la hoja en agua');
+          deliverButton.textContent = state.stage === 'completa' ? '⚑ Entregar espada' : '⚑ Entregar';
+          setAvailability(hammerButton, state.session === 'playing');
+          setAvailability(temperButton, state.session === 'playing');
+          setAvailability(waterButton, state.session === 'playing');
+          setAvailability(deliverButton, state.session === 'playing' && state.stage === 'completa');
+        }
+
+        function calculateProvisionalScore() {
+          const forgePrecision = state.totalForgeHits ? state.goodHits / state.totalForgeHits : 0;
+          const templeRate = state.quenchAttempts ? state.excellentQuenches / 4 : 0;
+          const polishRate = state.polishInputs ? state.polishCorrect / state.polishInputs : 0;
+          return clamp(Math.round(forgePrecision * 55 + templeRate * 20 + polishRate * 25 - state.mistakes * 3), 0, 100);
+        }
+
+        function resizeCanvas() {
+          const rect = canvas.getBoundingClientRect();
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.max(1, Math.round(WORLD_WIDTH * dpr));
+          canvas.height = Math.max(1, Math.round(WORLD_HEIGHT * dpr));
+          const scaleX = (rect.width || WORLD_WIDTH) / WORLD_WIDTH;
+          const scaleY = (rect.height || WORLD_HEIGHT) / WORLD_HEIGHT;
+          ctx.setTransform(scaleX * dpr, 0, 0, scaleY * dpr, 0, 0);
+        }
+
+        function drawCanvas() {
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.restore();
+          const rect = canvas.getBoundingClientRect();
+          const scaleX = (rect.width || WORLD_WIDTH) / WORLD_WIDTH;
+          const scaleY = (rect.height || WORLD_HEIGHT) / WORLD_HEIGHT;
+          ctx.save();
+          ctx.setTransform(scaleX * dpr, 0, 0, scaleY * dpr, 0, 0);
+          drawWorkshop();
+          drawBlade();
+          drawParticles();
+          drawEffects();
+          drawBanner();
+          if (state.paused) drawPauseCard();
+          ctx.restore();
+        }
+
+        function drawWorkshop() {
+          ctx.fillStyle = '#405665';
+          ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+          ctx.fillStyle = '#536773';
+          ctx.fillRect(0, 0, WORLD_WIDTH, 215);
+          ctx.fillStyle = '#2d2118';
+          ctx.fillRect(0, 210, WORLD_WIDTH, 13);
+          ctx.fillStyle = '#9b704c';
+          ctx.fillRect(0, 224, WORLD_WIDTH, 210);
+          ctx.fillStyle = '#b48a5d';
+          ctx.fillRect(0, 386, WORLD_WIDTH, 48);
+          ctx.fillStyle = '#2d2118';
+          ctx.fillRect(0, 434, WORLD_WIDTH, 106);
+          ctx.fillStyle = '#5b4131';
+          for (let x = 0; x < WORLD_WIDTH; x += 65) ctx.fillRect(x, 468 + (x % 3) * 4, 38, 5);
+
+          ctx.fillStyle = '#2d2118';
+          ctx.fillRect(80, 0, 18, 205);
+          ctx.fillRect(810, 0, 18, 205);
+          ctx.fillRect(63, 42, 783, 16);
+          ctx.fillStyle = '#a77735';
+          ctx.fillRect(65, 47, 779, 5);
+          drawBeam(175, 74, 218, 24, -0.08);
+          drawBeam(705, 74, 218, 24, 0.08);
+
+          const glow = ctx.createRadialGradient(480, 321, 12, 480, 321, 190);
+          glow.addColorStop(0, 'rgba(216, 182, 111, 0.8)');
+          glow.addColorStop(1, 'rgba(216, 182, 111, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(280, 145, 400, 300);
+          drawBellows();
+          drawHearth();
+          drawAnvil();
+          drawTools();
+        }
+
+        function drawBeam(x, y, width, height, angle) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(angle);
+          ctx.fillStyle = '#4f3e30';
+          ctx.fillRect(-width / 2, -height / 2, width, height);
+          ctx.fillStyle = '#a77735';
+          ctx.fillRect(-width / 2, -height / 2 + 5, width, 4);
+          ctx.restore();
+        }
+
+        function drawBellows() {
+          ctx.fillStyle = '#702e2d';
+          ctx.fillRect(105, 280, 120, 74);
+          ctx.fillStyle = '#4f3e30';
+          ctx.beginPath();
+          ctx.moveTo(90, 286);
+          ctx.lineTo(240, 286);
+          ctx.lineTo(216, 359);
+          ctx.lineTo(111, 359);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#d8b66f';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(113, 303);
+          ctx.lineTo(214, 346);
+          ctx.moveTo(113, 346);
+          ctx.lineTo(214, 303);
+          ctx.stroke();
+          ctx.fillStyle = '#d3b787';
+          ctx.fillRect(153, 355, 13, 58);
+          ctx.fillRect(202, 355, 13, 58);
+        }
+
+        function drawHearth() {
+          ctx.fillStyle = '#352923';
+          ctx.fillRect(705, 263, 160, 164);
+          ctx.fillStyle = '#817763';
+          ctx.fillRect(720, 280, 130, 147);
+          ctx.fillStyle = '#2d2118';
+          ctx.fillRect(745, 333, 80, 94);
+          ctx.fillStyle = '#702e2d';
+          ctx.beginPath();
+          ctx.moveTo(785, 303);
+          ctx.bezierCurveTo(752, 346, 779, 352, 786, 369);
+          ctx.bezierCurveTo(800, 344, 826, 347, 785, 303);
+          ctx.fill();
+          ctx.fillStyle = '#d8b66f';
+          ctx.beginPath();
+          ctx.moveTo(785, 320);
+          ctx.bezierCurveTo(770, 348, 785, 350, 788, 358);
+          ctx.bezierCurveTo(796, 345, 805, 346, 785, 320);
+          ctx.fill();
+          ctx.fillStyle = '#a77735';
+          ctx.fillRect(715, 265, 140, 13);
+        }
+
+        function drawAnvil() {
+          ctx.fillStyle = '#2d2118';
+          ctx.fillRect(402, 336, 176, 86);
+          ctx.fillStyle = '#405665';
+          ctx.beginPath();
+          ctx.moveTo(372, 320);
+          ctx.lineTo(590, 320);
+          ctx.lineTo(622, 345);
+          ctx.lineTo(560, 365);
+          ctx.lineTo(535, 422);
+          ctx.lineTo(434, 422);
+          ctx.lineTo(410, 365);
+          ctx.lineTo(341, 345);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#1f3038';
+          ctx.lineWidth = 5;
+          ctx.stroke();
+          ctx.fillStyle = '#9eb1b4';
+          ctx.fillRect(397, 319, 183, 13);
+          ctx.fillStyle = '#d8b66f';
+          ctx.fillRect(420, 333, 134, 5);
+        }
+
+        function drawTools() {
+          ctx.save();
+          ctx.translate(640, 185);
+          ctx.rotate(0.38);
+          ctx.fillStyle = '#d3b787';
+          ctx.fillRect(0, 0, 14, 150);
+          ctx.fillStyle = '#2d2118';
+          ctx.fillRect(-28, -12, 70, 32);
+          ctx.restore();
+          ctx.fillStyle = '#a77735';
+          ctx.fillRect(286, 300, 72, 12);
+          ctx.fillRect(295, 286, 12, 55);
+        }
+
+        function drawBlade() {
+          const activeCycleProgress = state.stage === 'forja' || state.stage === 'forja-lista' ? state.form / 100 / 4 : 1 / 4;
+          const progress = clamp(state.completedCycles / 4 + activeCycleProgress, 0, 1);
+          const hot = state.stage === 'forja' || state.stage === 'forja-lista' || state.stage === 'temple';
+          const bladeColor = hot ? (state.stage === 'temple' ? '#d8b66f' : '#c66f3d') : '#9eb1b4';
+          ctx.save();
+          ctx.translate(485, 306);
+          if (state.stage === 'forja' || state.stage === 'forja-lista') {
+            const ingotWidth = 82 + progress * 118;
+            ctx.fillStyle = bladeColor;
+            ctx.fillRect(-ingotWidth / 2, -13, ingotWidth, 26);
+            ctx.fillStyle = '#f0dcae';
+            ctx.fillRect(-ingotWidth * 0.36, -6, ingotWidth * 0.7, 4);
+            ctx.fillStyle = '#702e2d';
+            ctx.fillRect(-ingotWidth / 2 - 9, -19, 14, 38);
+          } else if (state.stage === 'temple') {
+            const hotBladeWidth = 136 + progress * 78;
+            ctx.fillStyle = bladeColor;
+            ctx.fillRect(-hotBladeWidth / 2, -10, hotBladeWidth, 20);
+            ctx.fillStyle = '#f0dcae';
+            ctx.fillRect(-hotBladeWidth * 0.38, -4, hotBladeWidth * 0.7, 3);
+          } else {
+            ctx.fillStyle = '#9eb1b4';
+            ctx.beginPath();
+            ctx.moveTo(-82, -9);
+            ctx.lineTo(58, -9);
+            ctx.lineTo(103, 0);
+            ctx.lineTo(58, 9);
+            ctx.lineTo(-82, 9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#d8b66f';
+            ctx.fillRect(-36, -5, 85, 3);
+            ctx.fillStyle = '#702e2d';
+            ctx.fillRect(-97, -16, 18, 32);
+            ctx.fillStyle = '#2d2118';
+            ctx.fillRect(-112, -18, 16, 36);
+            ctx.fillStyle = '#d8b66f';
+            ctx.fillRect(-94, -13, 3, 26);
+          }
+          state.cracks.forEach((crack) => {
+            ctx.strokeStyle = '#702e2d';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(crack.x - 485, crack.y - 306);
+            ctx.lineTo(crack.x - 485 + crack.length * 0.35, crack.y - 306 + 10);
+            ctx.lineTo(crack.x - 485 + crack.length, crack.y - 306 - 3);
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+
+        function drawParticles() {
+          state.sparks.forEach((particle) => {
+            ctx.save();
+            ctx.globalAlpha = clamp(particle.life, 0, 1);
+            ctx.fillStyle = particle.color;
+            ctx.beginPath();
+            ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          });
+        }
+
+        function drawEffects() {
+          state.effects.forEach((effect) => {
+            ctx.save();
+            ctx.globalAlpha = clamp(effect.life, 0, 1);
+            ctx.fillStyle = effect.color;
+            ctx.font = '700 16px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(effect.text, effect.x, effect.y);
+            ctx.restore();
+          });
+        }
+
+        function drawBanner() {
+          ctx.fillStyle = 'rgba(45, 33, 24, 0.78)';
+          ctx.fillRect(18, 18, 290, 35);
+          ctx.fillStyle = '#fff5d9';
+          ctx.font = '700 15px Georgia, serif';
+          ctx.textAlign = 'left';
+          const label = state.stage === 'forja' || state.stage === 'forja-lista' ? `FORJA · CICLO ${state.cycle}/4` : state.stage === 'temple' ? `TEMPLADO · CICLO ${state.cycle}/4` : state.stage === 'pulido' ? `PULIDO · CICLO ${state.cycle}/4` : state.stage === 'completa' ? 'HOJA COMPLETA · ENTREGA' : state.stage === 'entregada' ? 'CRÓNICA CERRADA' : 'LA FRAGUA DEL HERRERO';
+          ctx.fillText(label, 31, 41);
+          if (state.stage === 'forja' || state.stage === 'forja-lista') {
+            ctx.fillStyle = '#fff5d9';
+            ctx.font = '16px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(state.stage === 'forja-lista' ? 'Pulsa Templar' : 'Golpea dentro de la zona dorada', 480, 492);
+          }
+        }
+
+        function drawPauseCard() {
+          ctx.fillStyle = 'rgba(79, 34, 38, 0.86)';
+          ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+          ctx.fillStyle = '#fff5d9';
+          ctx.font = '700 32px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('FRAGUA EN PAUSA', WORLD_WIDTH / 2, WORLD_HEIGHT / 2);
+          ctx.font = '16px Georgia, serif';
+          ctx.fillText('Pulsa Esc o vuelve a la ventana para continuar', WORLD_WIDTH / 2, WORLD_HEIGHT / 2 + 32);
+        }
+
+        function setAvailability(button, available) {
+          button.setAttribute('aria-disabled', 'false');
+          button.dataset.available = String(available);
+          button.classList.toggle('is-unavailable', !available);
+        }
+
+        function togglePause() {
+          if (state.session !== 'playing') {
+            announce('La pausa solo hace falta mientras trabajas la espada.');
+            return;
+          }
+          state.paused = !state.paused;
+          announce(state.paused ? 'Fragua en pausa. Pulsa Esc para reanudar.' : 'El fuego vuelve a respirar.');
+          updateUI();
+        }
+
+        function frame(now) {
+          const delta = Math.min(Math.max((now - lastFrame) / 1000, 0), 0.05);
+          lastFrame = now;
+          if (state.session === 'playing' && !state.paused) updateStage(delta);
+          else updateParticles(delta);
+          drawCanvas();
+          updateUI();
+          requestAnimationFrame(frame);
+        }
+
+        $('#btn-jugar').addEventListener('click', startGame);
+        hammerButton.addEventListener('click', hitHammer);
+        temperButton.addEventListener('click', moveToTemper);
+        waterButton.addEventListener('click', quenchMetal);
+        deliverButton.addEventListener('click', deliverSword);
+        replayButton.addEventListener('click', startGame);
+
+        document.addEventListener('keydown', (event) => {
+          const key = event.key.toLowerCase();
+          const isNativeControl = event.target instanceof HTMLElement && ['BUTTON', 'A', 'SELECT', 'INPUT', 'TEXTAREA'].includes(event.target.tagName);
+          if (isNativeControl && key !== 'escape') return;
+          if ([' ', 't', 'a', 'enter', 'escape'].includes(key)) event.preventDefault();
+          if (key === ' ') hitHammer();
+          if (key === 't') moveToTemper();
+          if (key === 'a') quenchMetal();
+          if (key === 'enter') deliverSword();
+          if (key === 'escape') togglePause();
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && state.session === 'playing' && !state.paused) {
+            state.paused = true;
+            state.pausedByVisibility = true;
+            announce('Fragua en pausa mientras estás fuera.');
+          } else if (!document.hidden && state.pausedByVisibility) {
+            state.paused = false;
+            state.pausedByVisibility = false;
+            announce('El fuego vuelve a respirar.');
+          }
+          updateUI();
+        });
+
+        window.addEventListener('resize', resizeCanvas, { passive: true });
+        resizeCanvas();
+        updatePattern();
+        updateUI();
+        drawCanvas();
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1210 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#ead7b4">
+    <meta name="description" content="Tras las Almenas: defiende una fortaleza durante cinco oleadas.">
+    <title>Tras las Almenas · Minijuegos Medievales</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+      .castle-page .game-main {
+        padding-top: clamp(1rem, 4vw, 2rem);
+      }
+
+      .castle-board .hud,
+      .castle-board .overlay {
+        grid-column: 1 / -1;
+      }
+
+      .castle-side {
+        display: grid;
+        align-content: start;
+        gap: 0.85rem;
+      }
+
+      .castle-side .game-panel {
+        padding: 1rem;
+      }
+
+      .castle-side h2,
+      .castle-side h3 {
+        font-size: 1.25rem;
+      }
+
+      .castle-side p {
+        font-size: 0.91rem;
+      }
+
+      .castle-controls {
+        display: grid;
+        gap: 0.65rem;
+      }
+
+      .castle-controls .controls {
+        margin-top: 0.25rem;
+      }
+
+      .control-label {
+        display: block;
+        margin-bottom: 0.3rem;
+        color: var(--ink-faint);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .unit-select {
+        width: 100%;
+        min-height: 48px;
+        padding: 0.65rem 0.75rem;
+        color: var(--ink);
+        background: var(--cream);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sharp);
+      }
+
+      .cost-line {
+        min-height: 1.6rem;
+        margin: 0.4rem 0 0;
+        color: var(--ink-faint);
+        font-size: 0.8rem !important;
+      }
+
+      .control-btn[aria-disabled="true"],
+      .control-btn.is-unavailable,
+      .control-btn[data-available="false"] {
+        color: var(--ink-soft);
+        background: var(--paper-deep);
+        border-color: var(--line);
+        box-shadow: 0 0.2rem 0 var(--line);
+      }
+
+      .control-btn[aria-disabled="true"]:hover,
+      .control-btn.is-unavailable:hover,
+      .control-btn[data-available="false"]:hover {
+        background: #ddc497;
+      }
+
+      .control-btn.is-ready {
+        background: var(--oxblood);
+        border-color: var(--oxblood-dark);
+        box-shadow: 0 0.2rem 0 var(--oxblood-dark);
+      }
+
+      .key-list {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.35rem 0.7rem;
+        margin: 0;
+        color: var(--ink-soft);
+        font-size: 0.83rem;
+      }
+
+      .key-list dt {
+        min-width: 2.1rem;
+        padding: 0.14rem 0.3rem;
+        color: var(--cream);
+        background: var(--ink-soft);
+        font-weight: 700;
+        text-align: center;
+      }
+
+      .key-list dd {
+        margin: 0;
+      }
+
+      .castle-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem 0.7rem;
+        margin: 0.65rem 0 0;
+        color: var(--ink-faint);
+        font-size: 0.76rem;
+      }
+
+      .castle-legend span::before {
+        display: inline-block;
+        width: 0.65rem;
+        height: 0.65rem;
+        margin-right: 0.3rem;
+        content: "";
+        vertical-align: -0.05em;
+        border: 1px solid var(--ink);
+      }
+
+      .legend-infantry::before { background: var(--oxblood); }
+      .legend-ram::before { background: var(--gold); }
+      .legend-tower::before { background: var(--slate); }
+
+      .result-panel {
+        border-color: var(--gold);
+        background: #f5e5be;
+      }
+
+      .result-panel[hidden] {
+        display: none;
+      }
+
+      .result-panel h2 {
+        color: var(--oxblood-dark);
+      }
+
+      .result-panel strong {
+        color: var(--oxblood);
+      }
+
+      .wall-meter {
+        margin-top: 0.55rem;
+      }
+
+      .wall-meter .progress-value {
+        background: var(--oxblood);
+      }
+
+      @media (min-width: 40rem) {
+        .castle-board .game-stage {
+          grid-column: 1;
+        }
+
+        .castle-side {
+          grid-column: 2;
+        }
+      }
+    </style>
+  </head>
+  <body class="game-page castle-page">
+    <a class="skip-link" href="#juego">Saltar al campo de batalla</a>
+    <div class="site-shell">
+      <div class="page-frame">
+        <main class="game-main" id="juego">
+          <nav class="game-nav" aria-label="Navegación del juego">
+            <a class="back-link" href="index.html">← Volver al códice</a>
+            <p class="kicker">Miniatura 01 · Estrategia</p>
+          </nav>
+
+          <header class="game-heading">
+            <p class="kicker">Tras las Almenas</p>
+            <h1 class="game-title">La muralla aguanta lo que tú prevés.</h1>
+            <p class="game-subtitle">Distribuye la guarnición, cuida las reservas y escucha la alarma. Cinco oleadas separan al castillo de la noche.</p>
+          </header>
+
+          <section class="game-board castle-board" aria-label="Partida de Tras las Almenas">
+            <div class="overlay" id="mj-titulo">
+              <div class="overlay-inner">
+                <p class="kicker">Defensa táctica · 3–5 min</p>
+                <h2>Tras las Almenas</h2>
+                <p>Antes de cada oleada, contrata guardias o arqueros, repara la puerta y prepara descargas. Durante el asalto, tus defensores actuarán solos: tú decides cuándo gastar la reserva de flechas.</p>
+                <p class="game-note" style="color: #f0dcae;">Teclado: <strong>A</strong> asignar · <strong>R</strong> reparar · <strong>F</strong> flechas · <strong>Enter/O</strong> oleada · <strong>Esc</strong> pausa</p>
+                <button class="button button-primary" id="btn-jugar" type="button">▶ JUGAR</button>
+              </div>
+            </div>
+
+            <div id="mj-hud" class="hud" hidden>
+              <div class="hud-row">
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Muralla</span>
+                  <strong class="hud-stat-value" id="wall-value">100%</strong>
+                </div>
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Monedas</span>
+                  <strong class="hud-stat-value" id="gold-value">42</strong>
+                </div>
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Madera</span>
+                  <strong class="hud-stat-value" id="wood-value">18</strong>
+                </div>
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Piedra</span>
+                  <strong class="hud-stat-value" id="stone-value">20</strong>
+                </div>
+              </div>
+              <div class="hud-row">
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Oleada</span>
+                  <strong class="hud-stat-value" id="wave-value">Plan 1/5</strong>
+                </div>
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Bajas</span>
+                  <strong class="hud-stat-value" id="kills-value">0</strong>
+                </div>
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Tropa</span>
+                  <strong class="hud-stat-value" id="troops-value">2G · 1A</strong>
+                </div>
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Estado</span>
+                  <strong class="hud-stat-value" id="phase-value">Planificación</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="game-stage">
+              <canvas class="game-canvas" id="game-canvas" width="960" height="540" aria-label="Campo de batalla: castillo a la izquierda y enemigos acercándose desde la derecha" role="img"></canvas>
+            </div>
+
+            <aside class="castle-side" aria-label="Panel de mando">
+              <div class="game-panel">
+                <h2>Parte de la fortaleza</h2>
+                <p id="game-message" class="message" role="status" aria-live="polite">Pulsa JUGAR para reunir a la guardia.</p>
+                <div class="wall-meter">
+                  <span class="hud-stat-label">Resistencia de la muralla</span>
+                  <div class="progress-track" aria-hidden="true"><div class="progress-value" id="wall-progress" style="width: 100%;"></div></div>
+                </div>
+              </div>
+
+              <div class="game-panel castle-controls">
+                <h2>Órdenes</h2>
+                <div>
+                  <label class="control-label" for="unit-type">Refuerzo elegido</label>
+                  <select class="unit-select" id="unit-type" aria-describedby="unit-cost">
+                    <option value="guard">Guardia · 6 monedas</option>
+                    <option value="archer">Arquero · 10 monedas + 2 madera</option>
+                  </select>
+                  <p class="cost-line" id="unit-cost">Guardia: cuerpo a cuerpo, firme en la puerta.</p>
+                </div>
+                <div class="controls" aria-label="Acciones de planificación y combate">
+                  <button class="control-btn" id="bt-asignar" type="button" aria-label="Asignar un refuerzo">⚔ Asignar</button>
+                  <button class="control-btn" id="bt-reparar" type="button" aria-label="Reparar la muralla">⌂ Reparar</button>
+                  <button class="control-btn" id="bt-flechas" type="button" aria-label="Preparar o disparar una descarga de flechas">➶ Flechas</button>
+                  <button class="control-btn is-ready" id="bt-oleada" type="button" aria-label="Iniciar la siguiente oleada">⚑ Iniciar oleada 1</button>
+                </div>
+                <p class="game-note" id="action-note">En planificación no hay reloj: prepara la defensa con calma.</p>
+              </div>
+
+              <div class="game-panel">
+                <h3>La compañía</h3>
+                <p><strong id="company-copy">2 guardias y 1 arquero</strong>. Los guardias frenan en la puerta; los arqueros buscan objetivos desde las almenas.</p>
+                <div class="castle-legend" aria-label="Tipos de enemigo">
+                  <span class="legend-infantry">Infantería</span>
+                  <span class="legend-ram">Ariete</span>
+                  <span class="legend-tower">Torre</span>
+                </div>
+              </div>
+
+              <div class="game-panel">
+                <h3>Controles de teclado</h3>
+                <dl class="key-list">
+                  <dt>A</dt><dd>asignar refuerzo</dd>
+                  <dt>R</dt><dd>reparar</dd>
+                  <dt>F</dt><dd>flechas</dd>
+                  <dt>Enter / O</dt><dd>iniciar oleada</dd>
+                  <dt>Esc</dt><dd>pausar / reanudar</dd>
+                </dl>
+              </div>
+
+              <div class="game-panel result-panel" id="result-panel" hidden>
+                <h2 id="result-title">La noche está a salvo.</h2>
+                <p id="result-copy"></p>
+                <p id="record-copy"></p>
+                <button class="button button-primary" id="result-action" type="button">Volver a jugar</button>
+              </div>
+            </aside>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        'use strict';
+
+        const $ = (selector) => document.querySelector(selector);
+        const canvas = $('#game-canvas');
+        const ctx = canvas.getContext('2d');
+        const overlay = $('#mj-titulo');
+        const hud = $('#mj-hud');
+        const message = $('#game-message');
+        const resultPanel = $('#result-panel');
+        const resultTitle = $('#result-title');
+        const resultCopy = $('#result-copy');
+        const recordCopy = $('#record-copy');
+        const resultAction = $('#result-action');
+        const gameHeading = document.querySelector('.game-heading');
+        const unitType = $('#unit-type');
+        const unitCost = $('#unit-cost');
+        const actionNote = $('#action-note');
+        const wallProgress = $('#wall-progress');
+        const wallValue = $('#wall-value');
+        const goldValue = $('#gold-value');
+        const woodValue = $('#wood-value');
+        const stoneValue = $('#stone-value');
+        const waveValue = $('#wave-value');
+        const killsValue = $('#kills-value');
+        const troopsValue = $('#troops-value');
+        const phaseValue = $('#phase-value');
+        const companyCopy = $('#company-copy');
+        const assignButton = $('#bt-asignar');
+        const repairButton = $('#bt-reparar');
+        const arrowButton = $('#bt-flechas');
+        const waveButton = $('#bt-oleada');
+
+        const WORLD_WIDTH = 960;
+        const WORLD_HEIGHT = 540;
+        const GROUND_Y = 420;
+        const GATE_X = 275;
+        const RECORD_KEY = 'medieval.castillo.record';
+        const enemyBook = {
+          infantry: { label: 'Infantería', short: 'INF', hp: 48, speed: 39, damage: 3, attackRate: 1.25, reward: 3, color: '#702e2d' },
+          ram: { label: 'Ariete', short: 'ARIETE', hp: 125, speed: 19, damage: 10, attackRate: 1.55, reward: 7, color: '#a77735' },
+          tower: { label: 'Torre', short: 'TORRE', hp: 185, speed: 13, damage: 5, attackRate: 1.2, reward: 10, color: '#405665' }
+        };
+        const waveBook = [
+          { reward: 12, interval: 1.45, units: ['infantry', 'infantry', 'infantry', 'infantry'], name: 'Primera alarma' },
+          { reward: 16, interval: 1.3, units: ['infantry', 'infantry', 'ram', 'infantry', 'infantry'], name: 'Madera contra hierro' },
+          { reward: 22, interval: 1.18, units: ['infantry', 'ram', 'infantry', 'tower', 'infantry', 'ram', 'infantry', 'infantry', 'infantry'], name: 'El estandarte negro' },
+          { reward: 30, interval: 1.28, units: ['infantry', 'infantry', 'infantry', 'infantry', 'ram', 'infantry', 'infantry'], name: 'Respiro entre cenizas' },
+          { reward: 38, interval: 1.05, units: ['tower', 'infantry', 'ram', 'infantry', 'ram', 'infantry', 'tower', 'infantry', 'ram', 'infantry', 'infantry', 'infantry'], name: 'El asalto final' }
+        ];
+
+        let dpr = 1;
+        let lastFrame = performance.now();
+        let rafId = 0;
+        let state = createInitialState();
+
+        function createInitialState() {
+          return {
+            phase: 'title',
+            paused: false,
+            pausedByVisibility: false,
+            wall: 100,
+            gold: 42,
+            wood: 18,
+            stone: 20,
+            guards: 2,
+            archers: 1,
+            arrows: 1,
+            wave: 0,
+            kills: 0,
+            enemies: [],
+            projectiles: [],
+            effects: [],
+            spawnIndex: 0,
+            spawnTimer: 0,
+            guardTimer: 0,
+            archerTimer: 0,
+            arrowCooldown: 0,
+            combatTime: 0,
+            enemyId: 0,
+            lastResult: '',
+            resultReserve: 0
+          };
+        }
+
+        function loadRecord() {
+          try {
+            const raw = localStorage.getItem(RECORD_KEY);
+            if (!raw) return { waves: 0, kills: 0, wall: 0, score: 0 };
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object') throw new Error('record is not an object');
+            return {
+              waves: Number.isFinite(parsed.waves) ? Math.max(0, parsed.waves) : 0,
+              kills: Number.isFinite(parsed.kills) ? Math.max(0, parsed.kills) : 0,
+              wall: Number.isFinite(parsed.wall) ? Math.max(0, parsed.wall) : 0,
+              score: Number.isFinite(parsed.score) ? Math.max(0, parsed.score) : 0
+            };
+          } catch (error) {
+            return { waves: 0, kills: 0, wall: 0, score: 0 };
+          }
+        }
+
+        function saveRecord() {
+          const completedWaves = state.phase === 'victory' ? 5 : Math.max(0, state.wave - (state.phase === 'defeat' ? 1 : 0));
+          const score = completedWaves * 100 + state.kills * 8 + Math.round(state.wall * 2);
+          const oldRecord = loadRecord();
+          const record = {
+            waves: Math.max(oldRecord.waves, completedWaves),
+            kills: Math.max(oldRecord.kills, state.kills),
+            wall: Math.max(oldRecord.wall, Math.round(state.wall)),
+            score: Math.max(oldRecord.score, score)
+          };
+          try {
+            localStorage.setItem(RECORD_KEY, JSON.stringify(record));
+          } catch (error) {
+            // localStorage puede estar bloqueado; la partida sigue siendo jugable.
+          }
+          return { record, score };
+        }
+
+        function startGame() {
+          state = createInitialState();
+          state.phase = 'planning';
+          overlay.style.display = 'none';
+          hud.hidden = false;
+          document.body.classList.add('is-started');
+          gameHeading.style.display = 'none';
+          resultPanel.hidden = true;
+          announce('La guardia está reunida. Ajusta la defensa y prepara la primera oleada.');
+          updateUnitCopy();
+          updateUI();
+        }
+
+        function beginWave() {
+          if (state.phase === 'victory' || state.phase === 'defeat') {
+            startGame();
+            return;
+          }
+          if (state.phase !== 'planning') {
+            announce(state.phase === 'combat' ? 'La oleada ya está dentro; mantén la puerta firme.' : 'Primero pulsa JUGAR.');
+            return;
+          }
+          if (state.wave >= waveBook.length) return;
+          state.wave += 1;
+          state.phase = 'combat';
+          state.spawnIndex = 0;
+          state.spawnTimer = 0.55;
+          state.guardTimer = 0.35;
+          state.archerTimer = 0.65;
+          state.arrowCooldown = 0;
+          state.combatTime = 0;
+          state.enemies = [];
+          state.projectiles = [];
+          state.effects = [];
+          announce(`Oleada ${state.wave}: ${waveBook[state.wave - 1].name}. ¡A los puestos!`);
+          updateUI();
+        }
+
+        function assignUnit() {
+          if (state.phase !== 'planning') {
+            announce('Los refuerzos se asignan entre oleadas, no durante el choque.');
+            return;
+          }
+          if (unitType.value === 'archer') {
+            if (state.gold < 10 || state.wood < 2) {
+              announce('No alcanza la bolsa para otro arquero: hacen falta 10 monedas y 2 de madera.', 'warn');
+              return;
+            }
+            state.gold -= 10;
+            state.wood -= 2;
+            state.archers += 1;
+            announce('Un arquero sube a las almenas. La próxima flecha encontrará mejor su blanco.', 'good');
+          } else {
+            if (state.gold < 6) {
+              announce('No alcanza la bolsa para contratar un guardia: hacen falta 6 monedas.', 'warn');
+              return;
+            }
+            state.gold -= 6;
+            state.guards += 1;
+            announce('Un guardia toma posición junto a la puerta.', 'good');
+          }
+          updateUI();
+        }
+
+        function repairWall() {
+          if (state.phase !== 'planning') {
+            announce('La cuadrilla trabaja entre oleadas; durante el asalto protege la puerta.');
+            return;
+          }
+          if (state.wall >= 100) {
+            announce('La muralla ya está entera; reserva piedra y madera.', 'warn');
+            return;
+          }
+          if (state.wood < 2 || state.stone < 2) {
+            announce('Para reparar hacen falta 2 de madera y 2 de piedra.', 'warn');
+            return;
+          }
+          state.wood -= 2;
+          state.stone -= 2;
+          state.wall = Math.min(100, state.wall + 8);
+          addEffect(GATE_X, 340, '+8 MURALLA', '#304d3f');
+          announce('La cuadrilla encaja piedras nuevas: +8% de muralla.', 'good');
+          updateUI();
+        }
+
+        function arrowsAction() {
+          if (state.phase === 'planning') {
+            if (state.gold < 8 || state.wood < 3) {
+              announce('Preparar una descarga cuesta 8 monedas y 3 de madera.', 'warn');
+              return;
+            }
+            state.gold -= 8;
+            state.wood -= 3;
+            state.arrows += 1;
+            announce(`Descarga preparada. Quedan ${state.arrows} en la reserva.`, 'good');
+            updateUI();
+            return;
+          }
+          if (state.phase !== 'combat') {
+            announce('Prepara las flechas durante la planificación.');
+            return;
+          }
+          if (state.arrowCooldown > 0) {
+            announce(`La descarga se enfría: ${state.arrowCooldown.toFixed(1)} s restantes.`, 'warn');
+            return;
+          }
+          if (state.arrows < 1) {
+            announce('No queda ninguna descarga preparada; resérvala en la próxima planificación.', 'warn');
+            return;
+          }
+          state.arrows -= 1;
+          state.arrowCooldown = 5;
+          let targets = 0;
+          state.enemies.forEach((enemy) => {
+            if (enemy.dead) return;
+            enemy.hp -= 34;
+            enemy.hitFlash = 0.24;
+            addEffect(enemy.x, enemy.y - 42, '¡LLUVIA!', '#a77735');
+            targets += 1;
+          });
+          announce(`Descarga lanzada contra ${targets} enemigo${targets === 1 ? '' : 's'}.`, 'good');
+          resolveDefeatedEnemies();
+          updateUI();
+        }
+
+        function spawnEnemy(type) {
+          const template = enemyBook[type];
+          state.enemies.push({
+            id: ++state.enemyId,
+            type,
+            label: template.label,
+            short: template.short,
+            x: 905 + (state.spawnIndex % 3) * 18,
+            y: GROUND_Y,
+            hp: template.hp,
+            maxHp: template.hp,
+            speed: template.speed,
+            damage: template.damage,
+            attackRate: template.attackRate,
+            attackCooldown: 0.55,
+            reward: template.reward,
+            color: template.color,
+            walk: 0,
+            hitFlash: 0,
+            dead: false
+          });
+          addEffect(900, GROUND_Y - 18, template.short, template.color);
+        }
+
+        function findTarget(maxX = 850) {
+          return state.enemies
+            .filter((enemy) => !enemy.dead && enemy.x < maxX)
+            .sort((a, b) => a.x - b.x)[0];
+        }
+
+        function damageEnemy(enemy, amount, sourceX, sourceY) {
+          if (!enemy || enemy.dead) return;
+          enemy.hp -= amount;
+          enemy.hitFlash = 0.18;
+          addEffect(sourceX, sourceY, `-${amount}`, '#f0dcae');
+          if (enemy.hp <= 0) enemy.dead = true;
+        }
+
+        function resolveDefeatedEnemies() {
+          state.enemies.forEach((enemy) => {
+            if (!enemy.dead || enemy.paid) return;
+            enemy.paid = true;
+            state.kills += 1;
+            state.gold += enemy.reward;
+            addEffect(enemy.x, enemy.y - 58, `+${enemy.reward} ◈`, '#d8b66f');
+          });
+          state.enemies = state.enemies.filter((enemy) => !enemy.dead);
+        }
+
+        function updateCombat(dt) {
+          const plan = waveBook[state.wave - 1];
+          state.combatTime += dt;
+          state.wood = Math.min(60, state.wood + dt * 0.22);
+          state.arrowCooldown = Math.max(0, state.arrowCooldown - dt);
+          state.spawnTimer -= dt;
+          state.guardTimer -= dt;
+          state.archerTimer -= dt;
+
+          if (state.spawnIndex < plan.units.length && state.spawnTimer <= 0) {
+            spawnEnemy(plan.units[state.spawnIndex]);
+            state.spawnIndex += 1;
+            state.spawnTimer = plan.interval;
+          }
+
+          state.enemies.forEach((enemy) => {
+            enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
+            enemy.attackCooldown = Math.max(0, enemy.attackCooldown - dt);
+            enemy.walk += dt * 5;
+            if (enemy.x > GATE_X + 12) {
+              enemy.x -= enemy.speed * dt;
+              return;
+            }
+            if (enemy.attackCooldown <= 0) {
+              state.wall = Math.max(0, state.wall - enemy.damage);
+              enemy.attackCooldown = enemy.attackRate;
+              addEffect(GATE_X + 20, 330, `-${enemy.damage}%`, '#702e2d');
+              if (enemy.type === 'ram') addEffect(GATE_X + 15, 385, '¡GOLPE!', '#a77735');
+              if (state.wall <= 0) endGame(false);
+            }
+          });
+
+          if (state.phase !== 'combat') return;
+
+          if (state.guardTimer <= 0) {
+            const target = findTarget(520);
+            if (target) {
+              for (let index = 0; index < state.guards; index += 1) {
+                damageEnemy(target, 15, GATE_X + 35 + index * 7, 340);
+              }
+              addEffect(GATE_X + 42, 300, '¡CLANG!', '#d8b66f');
+            }
+            state.guardTimer = 0.95;
+          }
+
+          if (state.archerTimer <= 0) {
+            const target = findTarget(860);
+            if (target) {
+              for (let index = 0; index < state.archers; index += 1) {
+                damageEnemy(target, 22, 148 + index * 12, 170);
+                state.projectiles.push({
+                  x: 148 + index * 12,
+                  y: 170,
+                  targetId: target.id,
+                  progress: 0,
+                  damage: 0
+                });
+              }
+            }
+            state.archerTimer = 1.18;
+          }
+
+          state.projectiles.forEach((projectile) => {
+            projectile.progress = Math.min(1, projectile.progress + dt * 4.5);
+          });
+          state.projectiles = state.projectiles.filter((projectile) => projectile.progress < 1);
+          resolveDefeatedEnemies();
+          updateEffects(dt);
+
+          if (state.spawnIndex >= plan.units.length && state.enemies.length === 0) {
+            finishWave();
+          }
+        }
+
+        function finishWave() {
+          if (state.phase !== 'combat') return;
+          const plan = waveBook[state.wave - 1];
+          const reserveBonus = Math.min(10, Math.floor((state.gold + state.wood + state.stone) / 35));
+          state.resultReserve = reserveBonus;
+          state.gold += plan.reward + reserveBonus;
+          state.wood = Math.min(60, state.wood + 5);
+          state.stone = Math.min(60, state.stone + 3);
+          state.lastResult = `Recompensa: +${plan.reward} monedas, +5 madera y +3 piedra. Reserva: +${reserveBonus} monedas.`;
+          if (state.wave >= waveBook.length) {
+            endGame(true);
+            return;
+          }
+          state.phase = 'planning';
+          announce(`Oleada ${state.wave} superada. ${state.lastResult} Prepara la siguiente.`, 'good');
+          updateUI();
+        }
+
+        function endGame(won) {
+          state.phase = won ? 'victory' : 'defeat';
+          state.paused = false;
+          state.enemies = [];
+          state.projectiles = [];
+          const summary = saveRecord();
+          resultPanel.hidden = false;
+          resultTitle.textContent = won ? 'La noche está a salvo.' : 'La puerta ha cedido.';
+          resultCopy.textContent = won
+            ? `Cinco oleadas vencidas con ${Math.round(state.wall)}% de muralla en pie y ${state.kills} bajas confirmadas.`
+            : `La defensa llegó hasta la oleada ${Math.max(1, state.wave)} con ${state.kills} bajas. La próxima reserva puede cambiar el desenlace.`;
+          recordCopy.innerHTML = `Puntuación de esta defensa: <strong>${summary.score}</strong>. Récord guardado: <strong>${summary.record.score}</strong>.`;
+          resultAction.textContent = 'Volver a jugar';
+          announce(won ? 'Victoria: el castillo conserva sus almenas.' : 'Derrota: la muralla ha llegado a 0%.', won ? 'good' : 'warn');
+          updateUI();
+        }
+
+        function addEffect(x, y, text, color) {
+          state.effects.push({ x, y, text, color, life: 1, maxLife: 1 });
+          if (state.effects.length > 32) state.effects.shift();
+        }
+
+        function updateEffects(dt) {
+          state.effects.forEach((effect) => {
+            effect.life -= dt;
+            effect.y -= 16 * dt;
+          });
+          state.effects = state.effects.filter((effect) => effect.life > 0);
+        }
+
+        function announce(text, mood = '') {
+          message.textContent = text;
+          message.classList.remove('is-good', 'is-warn');
+          if (mood) message.classList.add(`is-${mood}`);
+        }
+
+        function updateUnitCopy() {
+          const isArcher = unitType.value === 'archer';
+          unitCost.textContent = isArcher
+            ? 'Arquero: dispara solo desde las almenas; cuesta 10 monedas + 2 madera.'
+            : 'Guardia: cuerpo a cuerpo, firme en la puerta; cuesta 6 monedas.';
+        }
+
+        function setAvailability(button, available) {
+          button.setAttribute('aria-disabled', 'false');
+          button.dataset.available = String(available);
+          button.classList.toggle('is-unavailable', !available);
+        }
+
+        function updateUI() {
+          const planning = state.phase === 'planning';
+          const combat = state.phase === 'combat';
+          wallValue.textContent = `${Math.round(state.wall)}%`;
+          goldValue.textContent = `${Math.floor(state.gold)}`;
+          woodValue.textContent = `${Math.floor(state.wood)}`;
+          stoneValue.textContent = `${Math.floor(state.stone)}`;
+          waveValue.textContent = planning ? `Plan ${Math.min(state.wave + 1, 5)}/5` : `${Math.min(state.wave, 5)}/5`;
+          killsValue.textContent = `${state.kills}`;
+          troopsValue.textContent = `${state.guards}G · ${state.archers}A · ${state.arrows}F`;
+          phaseValue.textContent = state.paused ? 'Pausa' : (planning ? 'Planificación' : combat ? 'Combate' : state.phase === 'victory' ? 'Victoria' : state.phase === 'defeat' ? 'Derrota' : 'Título');
+          companyCopy.textContent = `${state.guards} guardia${state.guards === 1 ? '' : 's'} y ${state.archers} arquero${state.archers === 1 ? '' : 's'}`;
+          wallProgress.style.width = `${Math.max(0, Math.min(100, state.wall))}%`;
+
+          const unitCanBeBought = unitType.value === 'archer' ? state.gold >= 10 && state.wood >= 2 : state.gold >= 6;
+          setAvailability(assignButton, planning && unitCanBeBought);
+          setAvailability(repairButton, planning && state.wall < 100 && state.wood >= 2 && state.stone >= 2);
+          setAvailability(arrowButton, planning ? state.gold >= 8 && state.wood >= 3 : combat && state.arrowCooldown <= 0 && state.arrows > 0);
+
+          if (planning) {
+            assignButton.textContent = unitType.value === 'archer' ? '♜ Asignar arquero' : '⚔ Asignar guardia';
+            repairButton.textContent = '⌂ Reparar +8%';
+            arrowButton.textContent = `➶ Preparar flecha (${state.arrows})`;
+            waveButton.textContent = state.wave === 0 ? '⚑ Iniciar oleada 1' : `⚑ Iniciar oleada ${state.wave + 1}`;
+            waveButton.setAttribute('aria-label', `Iniciar oleada ${state.wave + 1}`);
+            setAvailability(waveButton, true);
+            actionNote.textContent = 'En planificación no hay reloj: prepara la defensa con calma.';
+          } else if (combat) {
+            assignButton.textContent = '⚔ Solo entre oleadas';
+            repairButton.textContent = '⌂ Reparar después';
+            arrowButton.textContent = state.arrowCooldown > 0 ? `➶ Enfriando ${state.arrowCooldown.toFixed(1)} s` : `➶ Disparar (${state.arrows})`;
+            waveButton.textContent = `Oleada ${state.wave} en curso`;
+            waveButton.setAttribute('aria-label', `Oleada ${state.wave} en curso`);
+            setAvailability(waveButton, false);
+            actionNote.textContent = 'Guardias y arqueros actúan solos. Pulsa Flechas para intervenir.';
+          } else if (state.phase === 'victory' || state.phase === 'defeat') {
+            assignButton.textContent = '⚔ Nueva partida';
+            repairButton.textContent = '⌂ Nueva partida';
+            arrowButton.textContent = '➶ Nueva partida';
+            waveButton.textContent = '↻ Jugar de nuevo';
+            setAvailability(waveButton, true);
+            setAvailability(assignButton, false);
+            setAvailability(repairButton, false);
+            setAvailability(arrowButton, false);
+            actionNote.textContent = 'La crónica está cerrada. Empieza otra defensa para superar tu récord.';
+          }
+        }
+
+        function resizeCanvas() {
+          const rect = canvas.getBoundingClientRect();
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.max(1, Math.round(WORLD_WIDTH * dpr));
+          canvas.height = Math.max(1, Math.round(WORLD_HEIGHT * dpr));
+          const scaleX = (rect.width || WORLD_WIDTH) / WORLD_WIDTH;
+          const scaleY = (rect.height || WORLD_HEIGHT) / WORLD_HEIGHT;
+          ctx.setTransform(scaleX * dpr, 0, 0, scaleY * dpr, 0, 0);
+        }
+
+        function drawCanvas() {
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.restore();
+          ctx.save();
+          const rect = canvas.getBoundingClientRect();
+          const scaleX = (rect.width || WORLD_WIDTH) / WORLD_WIDTH;
+          const scaleY = (rect.height || WORLD_HEIGHT) / WORLD_HEIGHT;
+          ctx.setTransform(scaleX * dpr, 0, 0, scaleY * dpr, 0, 0);
+
+          drawSky();
+          drawCastle();
+          drawEnemies();
+          drawProjectiles();
+          drawEffects();
+          drawCanvasBanner();
+          ctx.restore();
+        }
+
+        function drawSky() {
+          ctx.fillStyle = '#aa9873';
+          ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+          ctx.fillStyle = '#bdab82';
+          ctx.fillRect(0, 0, WORLD_WIDTH, 150);
+          ctx.fillStyle = 'rgba(255, 245, 217, 0.25)';
+          ctx.fillRect(0, 150, WORLD_WIDTH, 2);
+          ctx.fillStyle = '#e0be72';
+          ctx.beginPath();
+          ctx.arc(760, 105, 42, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 245, 217, 0.35)';
+          ctx.beginPath();
+          ctx.arc(760, 105, 58, 0, Math.PI * 2);
+          ctx.fill();
+          drawCloud(570, 93, 1.1);
+          drawCloud(825, 178, 0.7);
+
+          ctx.fillStyle = '#596d63';
+          ctx.beginPath();
+          ctx.moveTo(0, 335);
+          ctx.lineTo(120, 255);
+          ctx.lineTo(220, 335);
+          ctx.lineTo(345, 240);
+          ctx.lineTo(500, 335);
+          ctx.lineTo(640, 272);
+          ctx.lineTo(790, 335);
+          ctx.lineTo(960, 245);
+          ctx.lineTo(960, 450);
+          ctx.lineTo(0, 450);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#3d5748';
+          ctx.fillRect(0, 397, WORLD_WIDTH, 90);
+          ctx.fillStyle = '#d3b787';
+          ctx.fillRect(0, GROUND_Y, WORLD_WIDTH, 120);
+          ctx.fillStyle = 'rgba(98, 75, 56, 0.23)';
+          for (let x = 0; x < WORLD_WIDTH; x += 32) {
+            ctx.fillRect(x, 470 + (x % 3) * 6, 16, 2);
+          }
+        }
+
+        function drawCloud(x, y, scale) {
+          ctx.fillStyle = 'rgba(248, 237, 207, 0.32)';
+          ctx.beginPath();
+          ctx.arc(x, y, 19 * scale, Math.PI, Math.PI * 2);
+          ctx.arc(x + 24 * scale, y - 8 * scale, 27 * scale, Math.PI, Math.PI * 2);
+          ctx.arc(x + 57 * scale, y, 18 * scale, Math.PI, Math.PI * 2);
+          ctx.lineTo(x + 75 * scale, y + 16 * scale);
+          ctx.lineTo(x - 2 * scale, y + 16 * scale);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        function drawCastle() {
+          ctx.fillStyle = '#817763';
+          ctx.fillRect(0, 278, 322, 147);
+          ctx.fillStyle = '#a99b7d';
+          ctx.fillRect(0, 293, 322, 132);
+          drawMasonry(0, 293, 322, 132);
+          drawTower(30, 184, 92, 241);
+          drawTower(198, 172, 92, 253);
+          ctx.fillStyle = '#5a4a3a';
+          ctx.fillRect(119, 332, 80, 93);
+          ctx.fillStyle = '#352923';
+          ctx.beginPath();
+          ctx.arc(159, 349, 39, Math.PI, Math.PI * 2);
+          ctx.lineTo(198, 425);
+          ctx.lineTo(120, 425);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#d8b66f';
+          ctx.fillRect(170, 378, 6, 6);
+          ctx.fillStyle = '#702e2d';
+          ctx.fillRect(155, 258, 8, 48);
+          ctx.beginPath();
+          ctx.moveTo(162, 260);
+          ctx.lineTo(211, 272);
+          ctx.lineTo(162, 284);
+          ctx.closePath();
+          ctx.fill();
+          drawArcher(76, 252, 1);
+          if (state.archers > 1) drawArcher(236, 242, 0.9);
+          drawGuard(152, 373, 1);
+          if (state.guards > 1) drawGuard(93, 377, 0.85);
+          if (state.guards > 2) drawGuard(214, 376, 0.82);
+          ctx.fillStyle = '#4f3e30';
+          ctx.fillRect(312, 390, 35, 8);
+          ctx.fillRect(320, 370, 8, 28);
+        }
+
+        function drawMasonry(x, y, width, height) {
+          ctx.strokeStyle = 'rgba(79, 62, 48, 0.35)';
+          ctx.lineWidth = 2;
+          for (let row = 0; row < 4; row += 1) {
+            const rowY = y + 31 + row * 30;
+            ctx.beginPath();
+            ctx.moveTo(x, rowY);
+            ctx.lineTo(x + width, rowY);
+            ctx.stroke();
+            const offset = row % 2 ? 31 : 0;
+            for (let brickX = x + offset; brickX < x + width; brickX += 62) {
+              ctx.beginPath();
+              ctx.moveTo(brickX, rowY - 30);
+              ctx.lineTo(brickX, rowY);
+              ctx.stroke();
+            }
+          }
+        }
+
+        function drawTower(x, y, width, height) {
+          ctx.fillStyle = '#8f8068';
+          ctx.fillRect(x, y, width, height);
+          ctx.fillStyle = '#b5a681';
+          ctx.fillRect(x + 10, y + 9, width - 20, height - 9);
+          ctx.strokeStyle = '#594a3a';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x, y, width, height);
+          ctx.fillStyle = '#594a3a';
+          for (let crenel = x; crenel < x + width; crenel += 28) {
+            ctx.fillRect(crenel, y - 16, 16, 16);
+          }
+          ctx.fillStyle = '#4f3e30';
+          ctx.beginPath();
+          ctx.arc(x + width / 2, y + 72, 17, Math.PI, Math.PI * 2);
+          ctx.lineTo(x + width / 2 + 17, y + 110);
+          ctx.lineTo(x + width / 2 - 17, y + 110);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        function drawGuard(x, y, scale) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(scale, scale);
+          ctx.fillStyle = '#304d3f';
+          ctx.fillRect(-8, -42, 16, 37);
+          ctx.fillStyle = '#2d2118';
+          ctx.beginPath();
+          ctx.arc(0, -51, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#d8b66f';
+          ctx.fillRect(-11, -58, 22, 5);
+          ctx.fillStyle = '#702e2d';
+          ctx.fillRect(7, -39, 11, 23);
+          ctx.strokeStyle = '#d3b787';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(12, -34);
+          ctx.lineTo(20, -60);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function drawArcher(x, y, scale) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(scale, scale);
+          ctx.fillStyle = '#405665';
+          ctx.fillRect(-7, -38, 14, 34);
+          ctx.fillStyle = '#624b38';
+          ctx.beginPath();
+          ctx.arc(0, -47, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#d8b66f';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(12, -28, 14, -Math.PI / 2, Math.PI / 2);
+          ctx.stroke();
+          ctx.strokeStyle = '#f8edcf';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(12, -42);
+          ctx.lineTo(12, -14);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function drawEnemies() {
+          state.enemies.forEach((enemy) => {
+            if (enemy.type === 'infantry') drawInfantry(enemy);
+            if (enemy.type === 'ram') drawRam(enemy);
+            if (enemy.type === 'tower') drawSiegeTower(enemy);
+            drawEnemyBar(enemy);
+          });
+        }
+
+        function drawEnemyBar(enemy) {
+          const barWidth = enemy.type === 'tower' ? 76 : enemy.type === 'ram' ? 65 : 48;
+          const barX = enemy.x - barWidth / 2;
+          const barY = enemy.y - (enemy.type === 'tower' ? 110 : 76);
+          ctx.fillStyle = '#352923';
+          ctx.fillRect(barX, barY, barWidth, 9);
+          ctx.fillStyle = enemy.hp / enemy.maxHp > 0.5 ? '#304d3f' : '#702e2d';
+          ctx.fillRect(barX + 2, barY + 2, (barWidth - 4) * Math.max(0, enemy.hp / enemy.maxHp), 5);
+          ctx.fillStyle = '#2d2118';
+          ctx.font = '700 12px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(enemy.short, enemy.x, barY - 4);
+        }
+
+        function drawInfantry(enemy) {
+          const bob = Math.sin(enemy.walk) * 2;
+          ctx.save();
+          ctx.translate(enemy.x, enemy.y + bob);
+          ctx.fillStyle = enemy.hitFlash > 0 ? '#f0dcae' : '#702e2d';
+          ctx.fillRect(-12, -46, 24, 40);
+          ctx.fillStyle = '#624b38';
+          ctx.beginPath();
+          ctx.arc(0, -57, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#2d2118';
+          ctx.fillRect(-15, -68, 30, 6);
+          ctx.fillStyle = '#d3b787';
+          ctx.fillRect(-24, -41, 11, 23);
+          ctx.strokeStyle = '#f8edcf';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(14, -37);
+          ctx.lineTo(29, -67);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function drawRam(enemy) {
+          ctx.save();
+          ctx.translate(enemy.x, enemy.y);
+          ctx.fillStyle = enemy.hitFlash > 0 ? '#f0dcae' : '#a77735';
+          ctx.fillRect(-37, -37, 74, 29);
+          ctx.fillStyle = '#4f3e30';
+          ctx.beginPath();
+          ctx.arc(-25, -3, 12, 0, Math.PI * 2);
+          ctx.arc(25, -3, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#2d2118';
+          ctx.fillRect(-33, -53, 66, 10);
+          ctx.strokeStyle = '#d8b66f';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(-40, -48);
+          ctx.lineTo(40, -48);
+          ctx.stroke();
+          ctx.fillStyle = '#702e2d';
+          ctx.beginPath();
+          ctx.moveTo(40, -58);
+          ctx.lineTo(66, -48);
+          ctx.lineTo(40, -38);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function drawSiegeTower(enemy) {
+          ctx.save();
+          ctx.translate(enemy.x, enemy.y);
+          ctx.fillStyle = enemy.hitFlash > 0 ? '#f0dcae' : '#405665';
+          ctx.fillRect(-31, -94, 62, 86);
+          ctx.fillStyle = '#a77735';
+          ctx.fillRect(-39, -102, 78, 12);
+          ctx.fillStyle = '#2d2118';
+          ctx.fillRect(-22, -77, 15, 23);
+          ctx.fillRect(7, -77, 15, 23);
+          ctx.fillStyle = '#702e2d';
+          ctx.fillRect(-35, -116, 70, 9);
+          ctx.fillStyle = '#4f3e30';
+          ctx.beginPath();
+          ctx.arc(-21, -2, 12, 0, Math.PI * 2);
+          ctx.arc(21, -2, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function drawProjectiles() {
+          state.projectiles.forEach((projectile) => {
+            const target = state.enemies.find((enemy) => enemy.id === projectile.targetId);
+            if (!target) return;
+            const progress = projectile.progress;
+            const x = projectile.x + (target.x - projectile.x) * progress;
+            const y = projectile.y + ((target.y - 48) - projectile.y) * progress - Math.sin(progress * Math.PI) * 40;
+            ctx.strokeStyle = '#f8edcf';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x - 13, y - 5);
+            ctx.lineTo(x + 13, y + 5);
+            ctx.stroke();
+          });
+        }
+
+        function drawEffects() {
+          state.effects.forEach((effect) => {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, effect.life / effect.maxLife);
+            ctx.fillStyle = effect.color;
+            ctx.font = '700 15px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(effect.text, effect.x, effect.y);
+            ctx.restore();
+          });
+        }
+
+        function drawCanvasBanner() {
+          ctx.fillStyle = 'rgba(45, 33, 24, 0.76)';
+          ctx.fillRect(18, 18, 240, 34);
+          ctx.fillStyle = '#fff5d9';
+          ctx.font = '700 15px Georgia, serif';
+          ctx.textAlign = 'left';
+          const label = state.phase === 'planning' ? `PLANIFICACIÓN · SIGUIENTE ${Math.min(state.wave + 1, 5)}/5` : state.phase === 'combat' ? `COMBATE · OLEADA ${state.wave}/5` : state.phase === 'victory' ? 'VICTORIA · LAS ALMENAS RESISTEN' : state.phase === 'defeat' ? 'DERROTA · LA PUERTA HA CAÍDO' : 'TRAS LAS ALMENAS';
+          ctx.fillText(label, 31, 40);
+          if (state.paused) {
+            ctx.fillStyle = 'rgba(79, 34, 38, 0.86)';
+            ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+            ctx.fillStyle = '#fff5d9';
+            ctx.font = '700 32px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('COMBATE EN PAUSA', WORLD_WIDTH / 2, WORLD_HEIGHT / 2);
+            ctx.font = '16px Georgia, serif';
+            ctx.fillText('Pulsa Esc o vuelve a la ventana para continuar', WORLD_WIDTH / 2, WORLD_HEIGHT / 2 + 32);
+          }
+        }
+
+        function togglePause() {
+          if (state.phase !== 'combat') {
+            announce('La pausa solo hace falta durante el combate.');
+            return;
+          }
+          state.paused = !state.paused;
+          announce(state.paused ? 'Combate en pausa. Pulsa Esc para reanudar.' : 'La guardia retoma sus puestos.');
+          updateUI();
+        }
+
+        function frame(now) {
+          const delta = Math.min(Math.max((now - lastFrame) / 1000, 0), 0.05);
+          lastFrame = now;
+          if (state.phase === 'combat' && !state.paused) updateCombat(delta);
+          else updateEffects(delta);
+          drawCanvas();
+          updateUI();
+          rafId = requestAnimationFrame(frame);
+        }
+
+        $('#btn-jugar').addEventListener('click', startGame);
+        assignButton.addEventListener('click', assignUnit);
+        repairButton.addEventListener('click', repairWall);
+        arrowButton.addEventListener('click', arrowsAction);
+        waveButton.addEventListener('click', beginWave);
+        resultAction.addEventListener('click', startGame);
+        unitType.addEventListener('change', () => {
+          updateUnitCopy();
+          updateUI();
+        });
+
+        document.addEventListener('keydown', (event) => {
+          const key = event.key.toLowerCase();
+          const target = event.target;
+          const isNativeControl = target instanceof HTMLElement && ['BUTTON', 'A', 'SELECT', 'INPUT', 'TEXTAREA'].includes(target.tagName);
+          if (isNativeControl && key !== 'escape') return;
+          if (['a', 'r', 'f', 'o', 'enter', 'escape'].includes(key)) event.preventDefault();
+          if (key === 'a') assignUnit();
+          if (key === 'r') repairWall();
+          if (key === 'f') arrowsAction();
+          if (key === 'o' || key === 'enter') beginWave();
+          if (key === 'escape') togglePause();
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && state.phase === 'combat' && !state.paused) {
+            state.paused = true;
+            state.pausedByVisibility = true;
+            announce('Combate en pausa mientras estás fuera.');
+          } else if (!document.hidden && state.pausedByVisibility) {
+            state.paused = false;
+            state.pausedByVisibility = false;
+            announce('La guardia retoma sus puestos.');
+          }
+          updateUI();
+        });
+
+        window.addEventListener('resize', resizeCanvas, { passive: true });
+        resizeCanvas();
+        updateUnitCopy();
+        updateUI();
+        drawCanvas();
+        rafId = requestAnimationFrame(frame);
+        void rafId;
+      })();
+    </script>
+  </body>
+</html>

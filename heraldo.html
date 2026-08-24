@@ -1,0 +1,1476 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#c48567">
+    <meta name="description" content="El Mensajero del Rey: cabalga, recuerda la clave y entrega el mensaje.">
+    <title>El Mensajero del Rey · Minijuegos Medievales</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+      .herald-page .game-main {
+        padding-top: clamp(1rem, 4vw, 2rem);
+      }
+
+      .herald-board .hud,
+      .herald-board > .overlay {
+        grid-column: 1 / -1;
+      }
+
+      .herald-side {
+        display: grid;
+        align-content: start;
+        gap: 0.85rem;
+      }
+
+      .herald-side .game-panel {
+        padding: 1rem;
+      }
+
+      .herald-side h2,
+      .herald-side h3 {
+        font-size: 1.25rem;
+      }
+
+      .herald-controls {
+        display: grid;
+        gap: 0.65rem;
+      }
+
+      .herald-controls .controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin-top: 0.25rem;
+      }
+
+      .herald-controls .control-btn {
+        min-height: 54px;
+      }
+
+      .integrity-row {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        min-height: 2rem;
+        margin-top: 0.55rem;
+      }
+
+      .seal {
+        display: inline-flex;
+        width: 1.55rem;
+        height: 1.55rem;
+        align-items: center;
+        justify-content: center;
+        color: var(--gold-light);
+        background: var(--oxblood);
+        border: 1px solid var(--gold);
+        clip-path: polygon(50% 0, 91% 24%, 82% 74%, 50% 100%, 18% 74%, 9% 24%);
+        font-size: 0.8rem;
+      }
+
+      .seal.is-lost {
+        color: var(--ink-faint);
+        background: var(--paper-deep);
+        border-color: var(--line);
+      }
+
+      .route-progress {
+        margin-top: 0.7rem;
+      }
+
+      .route-progress .progress-value {
+        background: var(--oxblood);
+      }
+
+      .memory-panel {
+        background: rgba(255, 245, 217, 0.68);
+      }
+
+      .memory-panel p {
+        margin-bottom: 0.6rem;
+      }
+
+      .memory-sequence,
+      .memory-input {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        min-height: 2.65rem;
+        align-items: center;
+      }
+
+      .memory-symbol {
+        display: inline-flex;
+        width: 2.3rem;
+        height: 2.3rem;
+        align-items: center;
+        justify-content: center;
+        color: var(--cream);
+        background: var(--forest);
+        border: 1px solid var(--forest-dark);
+        font-family: var(--font-display);
+        font-size: 1.2rem;
+        font-weight: 700;
+      }
+
+      .memory-symbol.is-hidden {
+        color: var(--ink-faint);
+        background: var(--paper);
+        border-color: var(--line);
+      }
+
+      .memory-symbol.is-input {
+        color: var(--oxblood-dark);
+        background: var(--gold-light);
+        border-color: var(--gold);
+      }
+
+      .memory-label {
+        display: block;
+        margin-bottom: 0.3rem;
+        color: var(--ink-faint);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+      }
+
+      .memory-input-wrap {
+        margin-top: 0.8rem;
+      }
+
+      .result-overlay {
+        overflow-y: auto;
+      }
+
+      .result-overlay .overlay-inner {
+        width: min(100%, 39rem);
+      }
+
+      .result-breakdown {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.45rem 1rem;
+        max-width: 25rem;
+        margin: 0 auto 1.4rem;
+        padding: 0.9rem;
+        color: var(--cream);
+        text-align: left;
+        border: 1px solid rgba(216, 182, 111, 0.55);
+      }
+
+      .result-breakdown dt {
+        color: #f0dcae;
+      }
+
+      .result-breakdown dd {
+        margin: 0;
+        color: var(--gold-light);
+        font-weight: 700;
+        text-align: right;
+      }
+
+      .herald-note {
+        min-height: 2.7rem;
+      }
+
+      @media (max-width: 39.99rem) {
+        .herald-page.is-started .game-heading {
+          display: none;
+        }
+
+        .herald-page.is-started .herald-board {
+          display: flex;
+          flex-direction: column;
+        }
+
+        .herald-page.is-started .herald-board .hud {
+          order: 1;
+        }
+
+        .herald-page.is-started .herald-side {
+          display: contents;
+        }
+
+        .herald-page.is-started .herald-controls {
+          order: 2;
+        }
+
+        .herald-page.is-started .game-stage {
+          order: 3;
+        }
+
+        .herald-page.is-started .herald-side > .game-panel:not(.herald-controls) {
+          order: 4;
+        }
+
+        .herald-page.is-started .result-overlay {
+          order: 5;
+        }
+      }
+
+      .control-btn[aria-disabled="true"],
+      .control-btn.is-unavailable,
+      .control-btn[data-available="false"] {
+        color: var(--ink-soft);
+        background: var(--paper-deep);
+        border-color: var(--line);
+        box-shadow: 0 0.2rem 0 var(--line);
+      }
+
+      .control-btn[aria-disabled="true"]:hover,
+      .control-btn.is-unavailable:hover,
+      .control-btn[data-available="false"]:hover {
+        background: #ddc497;
+      }
+
+      @media (min-width: 40rem) {
+        .herald-board .game-stage {
+          grid-column: 1;
+        }
+
+        .herald-side {
+          grid-column: 2;
+        }
+      }
+    </style>
+  </head>
+  <body class="game-page herald-page">
+    <a class="skip-link" href="#juego">Saltar al camino real</a>
+    <div class="site-shell">
+      <div class="page-frame">
+        <main class="game-main" id="juego">
+          <nav class="game-nav" aria-label="Navegación del juego">
+            <a class="back-link" href="index.html">← Volver al códice</a>
+            <p class="kicker">Miniatura 03 · Aventura</p>
+          </nav>
+
+          <header class="game-heading">
+            <p class="kicker">El Mensajero del Rey</p>
+            <h1 class="game-title">Antes de que caiga la noche.</h1>
+            <p class="game-subtitle">Lleva el pergamino por el camino real, conserva sus sellos y recuerda la clave que abre la aldea.</p>
+          </header>
+
+          <section class="game-board herald-board" aria-label="Partida de El Mensajero del Rey">
+            <div class="overlay" id="mj-titulo">
+              <div class="overlay-inner">
+                <p class="kicker">Aventura y memoria · 4–6 min</p>
+                <h2>El Mensajero del Rey</h2>
+                <p>En la primera fase, cambia entre tres carriles y salta rocas, acequias y un río. En el bosque, memoriza cuatro símbolos Púa/Puñal y reprodúcelos para abrir la aldea.</p>
+                <p class="game-note" style="color: #f0dcae;">Teclado: <strong>←/→</strong> carril o símbolo · <strong>Espacio/↑</strong> saltar · <strong>E/Enter</strong> interactuar.</p>
+                <button class="button button-primary" id="btn-jugar" type="button">▶ JUGAR</button>
+              </div>
+            </div>
+
+            <div id="mj-hud" class="hud" hidden>
+              <div class="hud-row">
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Fase</span>
+                  <strong class="hud-stat-value" id="stage-value">Cabalgata</strong>
+                </div>
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Progreso</span>
+                  <strong class="hud-stat-value" id="progress-value">0%</strong>
+                </div>
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Pergamino</span>
+                  <strong class="hud-stat-value" id="integrity-value">◆◆◆</strong>
+                </div>
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Velocidad</span>
+                  <strong class="hud-stat-value" id="speed-value">16</strong>
+                </div>
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Tiempo</span>
+                  <strong class="hud-stat-value" id="time-value">0:00</strong>
+                </div>
+                <div class="hud-stat">
+                  <span class="hud-stat-label">Puntos</span>
+                  <strong class="hud-stat-value" id="points-value">0</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="game-stage">
+              <canvas class="game-canvas" id="game-canvas" width="960" height="540" aria-label="Camino al atardecer con jinete, caballo y obstáculos" role="img"></canvas>
+            </div>
+
+            <div class="overlay result-overlay" id="result-overlay" hidden>
+              <div class="overlay-inner">
+                <p class="kicker" id="result-kicker">Crónica del camino</p>
+                <h2 id="result-title">La aldea recibe el mensaje.</h2>
+                <p id="result-summary"></p>
+                <dl class="result-breakdown">
+                  <dt>Resultado</dt><dd id="result-rank">—</dd>
+                  <dt>Puntos</dt><dd id="result-points">—</dd>
+                  <dt>Tiempo / rapidez</dt><dd id="result-time">—</dd>
+                  <dt>Pergamino</dt><dd id="result-integrity">—</dd>
+                  <dt>Errores de memoria</dt><dd id="result-errors">—</dd>
+                  <dt>Récord guardado</dt><dd id="result-record">—</dd>
+                </dl>
+                <button class="button button-primary" id="bt-reintentar" type="button">↻ Volver a cabalgar</button>
+              </div>
+            </div>
+
+            <aside class="herald-side" aria-label="Panel del mensajero">
+              <div class="game-panel">
+                <h2>Diario del camino</h2>
+                <p id="game-message" class="message herald-note" role="status" aria-live="polite">Pulsa JUGAR para ensillar el caballo.</p>
+                <div class="integrity-row" id="integrity-seals" aria-label="Integridad del pergamino"></div>
+                <div class="route-progress">
+                  <div class="hud-stat-label">Camino real</div>
+                  <div class="progress-track" aria-hidden="true"><div class="progress-value" id="route-progress" style="width: 0%;"></div></div>
+                </div>
+              </div>
+
+              <div class="game-panel herald-controls">
+                <h2>Riendas y mensaje</h2>
+                <div class="controls" aria-label="Controles de la aventura">
+                  <button class="control-btn" id="bt-izq" type="button" aria-label="Mover al carril izquierdo">← Izquierda</button>
+                  <button class="control-btn" id="bt-der" type="button" aria-label="Mover al carril derecho">Derecha →</button>
+                  <button class="control-btn" id="bt-saltar" type="button" aria-label="Saltar un obstáculo">↟ Saltar</button>
+                  <button class="control-btn" id="bt-interact" type="button" aria-label="Interactuar con el camino o validar el mensaje">✦ Interactuar</button>
+                </div>
+                <p class="game-note" id="action-note">Tres carriles. El aviso del río llegará antes de que tengas que saltar.</p>
+              </div>
+
+              <div class="game-panel memory-panel">
+                <h3>Clave del bosque</h3>
+                <p id="forest-copy">Al llegar a los árboles aparecerá una secuencia de Púa y Puñal.</p>
+                <span class="memory-label">Pista</span>
+                <div class="memory-sequence" id="memory-sequence" aria-live="polite"><span class="game-note">Aún en el camino.</span></div>
+                <div class="memory-input-wrap">
+                  <span class="memory-label">Tu respuesta</span>
+                  <div class="memory-input" id="memory-input" aria-live="polite"><span class="game-note">—</span></div>
+                </div>
+                <p class="game-note" id="effort-copy">Esfuerzos para repetir la pista: 3</p>
+              </div>
+
+              <div class="game-panel">
+                <h3>Señales del camino</h3>
+                <p>La roca se esquiva cambiando de carril o saltando. Acequias y río exigen un salto. El atajo seguro da poco progreso; el arriesgado da más, si aterrizas.</p>
+              </div>
+            </aside>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        'use strict';
+
+        const $ = (selector) => document.querySelector(selector);
+        const canvas = $('#game-canvas');
+        const ctx = canvas.getContext('2d');
+        const overlay = $('#mj-titulo');
+        const resultOverlay = $('#result-overlay');
+        const hud = $('#mj-hud');
+        const message = $('#game-message');
+        const actionNote = $('#action-note');
+        const gameHeading = document.querySelector('.game-heading');
+        const stageValue = $('#stage-value');
+        const progressValue = $('#progress-value');
+        const integrityValue = $('#integrity-value');
+        const speedValue = $('#speed-value');
+        const timeValue = $('#time-value');
+        const pointsValue = $('#points-value');
+        const routeProgress = $('#route-progress');
+        const integritySeals = $('#integrity-seals');
+        const memorySequence = $('#memory-sequence');
+        const memoryInput = $('#memory-input');
+        const forestCopy = $('#forest-copy');
+        const effortCopy = $('#effort-copy');
+        const resultKicker = $('#result-kicker');
+        const resultTitle = $('#result-title');
+        const resultSummary = $('#result-summary');
+        const resultRank = $('#result-rank');
+        const resultPoints = $('#result-points');
+        const resultTime = $('#result-time');
+        const resultIntegrity = $('#result-integrity');
+        const resultErrors = $('#result-errors');
+        const resultRecord = $('#result-record');
+        const leftButton = $('#bt-izq');
+        const rightButton = $('#bt-der');
+        const jumpButton = $('#bt-saltar');
+        const interactButton = $('#bt-interact');
+        const retryButton = $('#bt-reintentar');
+
+        const WORLD_WIDTH = 960;
+        const WORLD_HEIGHT = 540;
+        const TARGET_DISTANCE = 1220;
+        const RECORD_KEY = 'medieval.heraldo.record';
+        const obstacles = [
+          { distance: 145, lane: 1, type: 'rock', label: 'Roca' },
+          { distance: 236, lane: 2, type: 'ditch', label: 'Acequia' },
+          { distance: 332, lane: 0, type: 'rock', label: 'Roca' },
+          { distance: 426, lane: 1, type: 'river', label: 'Río' },
+          { distance: 522, lane: 0, type: 'shortcutSafe', label: 'Atajo seguro' },
+          { distance: 624, lane: 2, type: 'rock', label: 'Roca' },
+          { distance: 714, lane: 1, type: 'ditch', label: 'Acequia' },
+          { distance: 814, lane: 2, type: 'shortcutRisk', label: 'Atajo arriesgado' },
+          { distance: 912, lane: 0, type: 'rock', label: 'Roca' },
+          { distance: 1014, lane: 1, type: 'river', label: 'Río' },
+          { distance: 1115, lane: 2, type: 'shortcutSafe', label: 'Atajo seguro' }
+        ].map((obstacle) => ({ ...obstacle, resolved: false, announced: false }));
+
+        let dpr = 1;
+        let lastFrame = performance.now();
+        let state = createInitialState();
+
+        function createInitialState() {
+          return {
+            session: 'title',
+            stage: 'cabalgata',
+            distance: 0,
+            lane: 1,
+            speed: 16,
+            elapsed: 0,
+            integrity: 3,
+            invulnerable: 0,
+            jumpTime: 0,
+            forestIntro: 0,
+            memoryReveal: false,
+            memoryTimer: 0,
+            sequence: ['P', 'D', 'P', 'D'],
+            input: [],
+            effort: 3,
+            repetitions: 0,
+            memoryErrors: 0,
+            shortcutBonus: 0,
+            points: 0,
+            lastWarning: -1,
+            particles: [],
+            effects: []
+          };
+        }
+
+        function clamp(value, min, max) {
+          return Math.max(min, Math.min(max, value));
+        }
+
+        function loadRecord() {
+          try {
+            const raw = localStorage.getItem(RECORD_KEY);
+            if (!raw) return { score: 0, points: 0, rank: '—', time: 999 };
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object') throw new Error('invalid record');
+            return {
+              score: Number.isFinite(parsed.score) ? clamp(Math.round(parsed.score), 0, 100) : 0,
+              points: Number.isFinite(parsed.points) ? Math.max(0, Math.round(parsed.points)) : 0,
+              rank: typeof parsed.rank === 'string' ? parsed.rank.slice(0, 12) : '—',
+              time: Number.isFinite(parsed.time) ? Math.max(0, parsed.time) : 999
+            };
+          } catch (error) {
+            return { score: 0, points: 0, rank: '—', time: 999 };
+          }
+        }
+
+        function saveRecord(evaluation) {
+          const previous = loadRecord();
+          const isBetter = evaluation.score > previous.score || (evaluation.score === previous.score && evaluation.time < previous.time);
+          const record = isBetter
+            ? { score: evaluation.score, points: evaluation.points, rank: evaluation.rank, time: evaluation.time }
+            : previous;
+          try {
+            localStorage.setItem(RECORD_KEY, JSON.stringify(record));
+          } catch (error) {
+            // Storage bloqueado: la entrega sigue funcionando sin persistencia.
+          }
+          return record;
+        }
+
+        function startGame() {
+          state = createInitialState();
+          state.session = 'playing';
+          overlay.style.display = 'none';
+          resultOverlay.hidden = true;
+          hud.hidden = false;
+          document.body.classList.add('is-started');
+          gameHeading.style.display = 'none';
+          obstacles.forEach((obstacle) => {
+            obstacle.resolved = false;
+            obstacle.announced = false;
+          });
+          announce('Antes de que caiga la noche: mantén el pergamino y busca el camino limpio.');
+          updateMemoryPanel();
+          updateUI();
+        }
+
+        function announce(text, mood = '') {
+          message.textContent = text;
+          message.classList.remove('is-good', 'is-warn');
+          if (mood) message.classList.add(`is-${mood}`);
+        }
+
+        function moveLane(direction) {
+          if (state.session !== 'playing') {
+            announce('Pulsa JUGAR para ensillar al mensajero.');
+            return;
+          }
+          if (state.stage === 'bosque') {
+            enterSymbol(direction < 0 ? 'P' : 'D');
+            return;
+          }
+          const previousLane = state.lane;
+          state.lane = clamp(state.lane + direction, 0, 2);
+          if (state.lane === previousLane) {
+            announce('El caballo ya pisa el borde de ese carril.');
+          } else {
+            addEffect(laneX(state.lane), 403, state.lane === 0 ? 'IZQUIERDA' : 'DERECHA', '#f0dcae');
+            announce(`Carril ${state.lane === 0 ? 'izquierdo' : state.lane === 1 ? 'central' : 'derecho'}.`);
+          }
+          updateUI();
+        }
+
+        function jump() {
+          if (state.session !== 'playing') {
+            announce('Pulsa JUGAR para ensillar al mensajero.');
+            return;
+          }
+          if (state.stage === 'bosque') {
+            repeatClue();
+            return;
+          }
+          if (state.jumpTime > 0) {
+            announce('El caballo ya está en el aire; prepara la caída.');
+            return;
+          }
+          state.jumpTime = 1;
+          addEffect(laneX(state.lane), 352, '¡SALTA!', '#d8b66f');
+          announce('Salto iniciado: el arco cubre rocas, acequias y río.');
+          updateUI();
+        }
+
+        function interact() {
+          if (state.session !== 'playing') {
+            announce('La crónica está cerrada. Puedes volver a cabalgar.');
+            return;
+          }
+          if (state.stage === 'cabalgata') {
+            addEffect(laneX(state.lane), 365, 'SIN PARADA', '#d8b66f');
+            announce('Nada que abrir en el camino; conserva el ritmo hasta el bosque.');
+            return;
+          }
+          if (state.forestIntro > 0 || state.memoryReveal) {
+            announce('Mira la pista completa antes de validar el mensaje.');
+            return;
+          }
+          validateMemory();
+        }
+
+        function startForest() {
+          state.stage = 'bosque';
+          state.forestIntro = 2.2;
+          state.memoryReveal = false;
+          state.memoryTimer = 0;
+          state.input = [];
+          state.effort = 3;
+          announce('El camino se detiene entre árboles. La aldea guarda una clave.');
+          updateMemoryPanel();
+          updateUI();
+        }
+
+        function beginMemoryReveal() {
+          state.memoryReveal = true;
+          state.memoryTimer = 3.1;
+          state.input = [];
+          announce('Pista visible: recuerda cuatro símbolos Púa y Puñal.');
+          updateMemoryPanel();
+        }
+
+        function enterSymbol(symbol) {
+          if (state.forestIntro > 0) {
+            announce('Los árboles se cierran. Espera a que aparezca la pista.');
+            return;
+          }
+          if (state.memoryReveal) {
+            announce('La pista sigue visible; espera a que se oculte para responder.');
+            return;
+          }
+          if (state.input.length >= state.sequence.length) {
+            announce('La secuencia está completa: pulsa Interactuar para validar.');
+            return;
+          }
+          state.input.push(symbol);
+          addEffect(480, 352, symbol === 'P' ? 'PÚA' : 'PUÑAL', '#d8b66f');
+          announce(`${symbol === 'P' ? 'Púa' : 'Puñal'} anotado: ${state.input.length}/${state.sequence.length}.`);
+          updateMemoryPanel();
+          updateUI();
+        }
+
+        function repeatClue() {
+          if (state.forestIntro > 0) {
+            announce('La pista llegará al terminar la breve entrada al bosque.');
+            return;
+          }
+          if (state.memoryReveal) {
+            announce('La pista ya está visible. Concéntrate en memorizarla.');
+            return;
+          }
+          if (state.effort <= 0) {
+            announce('No quedan esfuerzos para repetir la pista: responde con lo que recuerdes.', 'warn');
+            return;
+          }
+          state.effort -= 1;
+          state.repetitions += 1;
+          state.input = [];
+          state.memoryReveal = true;
+          state.memoryTimer = 2.7;
+          announce(`Pista repetida. Coste: 1 esfuerzo; quedan ${state.effort}.`, 'warn');
+          updateMemoryPanel();
+          updateUI();
+        }
+
+        function validateMemory() {
+          if (state.input.length !== state.sequence.length) {
+            state.memoryErrors += 1;
+            state.effort = Math.max(0, state.effort - 1);
+            state.input = [];
+            addEffect(480, 352, 'FALTA UNA SEÑAL', '#702e2d');
+            announce(`La secuencia está incompleta. Pierdes un esfuerzo; quedan ${state.effort}.`, 'warn');
+            updateMemoryPanel();
+            updateUI();
+            return;
+          }
+          const correct = state.input.every((symbol, index) => symbol === state.sequence[index]);
+          if (correct) {
+            finishMessage();
+            return;
+          }
+          state.memoryErrors += 1;
+          state.effort = Math.max(0, state.effort - 1);
+          state.input = [];
+          addEffect(480, 352, 'CLAVE ERRÓNEA', '#702e2d');
+          announce(`La aldea no abre. Puedes reintentar; pierdes un esfuerzo y te quedan ${state.effort}.`, 'warn');
+          updateMemoryPanel();
+          updateUI();
+        }
+
+        function finishMessage() {
+          const evaluation = calculateEvaluation();
+          const record = saveRecord(evaluation);
+          state.session = 'victory';
+          state.stage = 'aldea';
+          resultKicker.textContent = 'Entrega cumplida · la aldea abre sus puertas';
+          resultTitle.textContent = `Mensaje entregado · ${evaluation.rank}`;
+          resultSummary.textContent = 'El pergamino llega entero antes de que se apague el último color del cielo.';
+          resultRank.textContent = evaluation.rank;
+          resultPoints.textContent = `${evaluation.points} (${evaluation.score}/100)`;
+          resultTime.textContent = `${formatTime(state.elapsed)} · ${evaluation.speedLabel}`;
+          resultIntegrity.textContent = `${state.integrity}/3 sellos · ${state.effort} esfuerzos`;
+          resultErrors.textContent = `${state.memoryErrors} errores · ${state.repetitions} repeticiones`;
+          resultRecord.textContent = `${record.rank} · ${record.score}/100`;
+          resultOverlay.hidden = false;
+          announce(`Llegada a la aldea: resultado ${evaluation.rank}.`, 'good');
+          updateMemoryPanel();
+          updateUI();
+        }
+
+        function loseRoute() {
+          state.session = 'defeat';
+          resultKicker.textContent = 'La ruta se interrumpe';
+          resultTitle.textContent = 'El pergamino ha caído.';
+          resultSummary.textContent = 'La guardia de la aldea no puede recibir un mensaje sin sus sellos. Ensilla de nuevo y prueba otro carril.';
+          resultRank.textContent = 'Reintento';
+          resultPoints.textContent = `${Math.round((state.distance / TARGET_DISTANCE) * 400)} puntos de camino`;
+          resultTime.textContent = formatTime(state.elapsed);
+          resultIntegrity.textContent = '0/3 sellos';
+          resultErrors.textContent = 'La ruta quedó sin integridad';
+          const record = loadRecord();
+          resultRecord.textContent = `${record.rank} · ${record.score}/100`;
+          resultOverlay.hidden = false;
+          announce('El pergamino ha perdido sus tres sellos. El camino puede intentarse otra vez.', 'warn');
+          updateUI();
+        }
+
+        function calculateEvaluation() {
+          const routeScore = (state.distance / TARGET_DISTANCE) * 40;
+          const integrityScore = (state.integrity / 3) * 25;
+          const speedBonus = clamp((90 - state.elapsed) * 0.35, 0, 15);
+          const memoryScore = clamp(20 - state.memoryErrors * 4 - state.repetitions * 2, 0, 20);
+          const score = clamp(Math.round(routeScore + integrityScore + speedBonus + memoryScore), 0, 100);
+          let rank = 'MÍNIMA';
+          if (state.integrity === 3 && state.repetitions <= 1 && state.memoryErrors === 0 && state.elapsed <= 78) rank = 'BUENA';
+          else if (state.integrity >= 2 && state.memoryErrors <= 2 && state.effort >= 1) rank = 'MEDIA';
+          const points = Math.round(score * 10 + state.shortcutBonus);
+          const speedLabel = state.elapsed <= 70 ? 'ritmo veloz' : state.elapsed <= 90 ? 'ritmo firme' : 'ritmo prudente';
+          return { score, points, rank, speedLabel };
+        }
+
+        function updateRide(dt) {
+          state.elapsed += dt;
+          state.speed = Math.min(23.5, state.speed + 0.06 * dt);
+          state.distance += state.speed * dt;
+          state.invulnerable = Math.max(0, state.invulnerable - dt);
+          if (state.jumpTime > 0) {
+            state.jumpTime = Math.max(0, state.jumpTime - dt / 0.95);
+          }
+          const next = obstacles.find((obstacle) => !obstacle.resolved && obstacle.distance >= state.distance - 22);
+          if (next && next.distance - state.distance < 135 && next.distance - state.distance > 0 && state.lastWarning !== next.distance) {
+            state.lastWarning = next.distance;
+            announce(next.type === 'river' ? '¡Río adelante! El aviso ya está en el camino: prepara un salto.' : `${next.label} adelante: cambia de carril o prepara el salto.`);
+          }
+          obstacles.forEach((obstacle) => resolveObstacle(obstacle));
+          updateParticles(dt);
+          if (state.distance >= TARGET_DISTANCE) startForest();
+        }
+
+        function resolveObstacle(obstacle) {
+          if (obstacle.resolved) return;
+          const relative = obstacle.distance - state.distance;
+          if (Math.abs(relative) <= 17) {
+            obstacle.resolved = true;
+            if (obstacle.lane !== state.lane) return;
+            const jumpHeight = jumpAmount();
+            const requiredJump = obstacle.type === 'rock' ? 0.3 : obstacle.type === 'shortcutRisk' ? 0.52 : 0.5;
+            if (obstacle.type === 'shortcutSafe') {
+              state.distance = Math.min(TARGET_DISTANCE, state.distance + 38);
+              state.shortcutBonus += 45;
+              addEffect(laneX(state.lane), 322, '+ ATAJO', '#d8b66f');
+              announce('Atajo seguro tomado: ganas progreso sin perder el ritmo.', 'good');
+              return;
+            }
+            if (obstacle.type === 'shortcutRisk' && jumpHeight >= requiredJump) {
+              state.distance = Math.min(TARGET_DISTANCE, state.distance + 62);
+              state.shortcutBonus += 95;
+              addEffect(laneX(state.lane), 322, '+ ATAJO ARRIESGADO', '#d8b66f');
+              announce('Atajo arriesgado superado: gran avance, gran recompensa.', 'good');
+              return;
+            }
+            if (jumpHeight >= requiredJump) {
+              state.shortcutBonus += obstacle.type === 'river' ? 28 : 16;
+              addEffect(laneX(state.lane), 322, obstacle.type === 'river' ? '¡RÍO SUPERADO!' : '¡BIEN!', '#d8b66f');
+              announce(obstacle.type === 'river' ? 'El río queda atrás. El pergamino sigue seco.' : `${obstacle.label} superada con un salto.`, 'good');
+              return;
+            }
+            hitObstacle(obstacle);
+          }
+          if (relative < -28) obstacle.resolved = true;
+        }
+
+        function hitObstacle(obstacle) {
+          if (state.invulnerable > 0) return;
+          state.integrity = Math.max(0, state.integrity - 1);
+          state.invulnerable = 1.7;
+          addEffect(laneX(state.lane), 340, `SELLO -1 · ${obstacle.label}`, '#702e2d');
+          announce(`${obstacle.label}: el pergamino pierde un sello. Quedan ${state.integrity}/3.`, 'warn');
+          if (state.integrity <= 0) loseRoute();
+        }
+
+        function updateForest(dt) {
+          state.elapsed += dt;
+          if (state.forestIntro > 0) {
+            state.forestIntro = Math.max(0, state.forestIntro - dt);
+            if (state.forestIntro === 0) beginMemoryReveal();
+          } else if (state.memoryReveal) {
+            state.memoryTimer = Math.max(0, state.memoryTimer - dt);
+            if (state.memoryTimer === 0) {
+              state.memoryReveal = false;
+              announce('La pista se oculta. Reproduce Púa y Puñal y valida con Interactuar.');
+              updateMemoryPanel();
+            }
+          }
+          updateParticles(dt);
+        }
+
+        function updateParticles(dt) {
+          state.particles.forEach((particle) => {
+            particle.life -= dt;
+            particle.x += particle.vx * dt;
+            particle.y += particle.vy * dt;
+            particle.vy += 48 * dt;
+          });
+          state.particles = state.particles.filter((particle) => particle.life > 0);
+          state.effects.forEach((effect) => {
+            effect.life -= dt;
+            effect.y -= 14 * dt;
+          });
+          state.effects = state.effects.filter((effect) => effect.life > 0);
+        }
+
+        function jumpAmount() {
+          if (state.jumpTime <= 0) return 0;
+          return Math.sin((1 - state.jumpTime) * Math.PI);
+        }
+
+        function addEffect(x, y, text, color) {
+          state.effects.push({ x, y, text, color, life: 1, maxLife: 1 });
+          if (state.effects.length > 24) state.effects.shift();
+        }
+
+        function addDust() {
+          for (let index = 0; index < 4; index += 1) {
+            state.particles.push({
+              x: laneX(state.lane) + (Math.random() - 0.5) * 28,
+              y: 423,
+              vx: (Math.random() - 0.5) * 45,
+              vy: -10 - Math.random() * 18,
+              size: 3 + Math.random() * 3,
+              color: '#d8b66f',
+              life: 0.45 + Math.random() * 0.25
+            });
+          }
+        }
+
+        function formatTime(seconds) {
+          const safe = Math.max(0, Math.floor(seconds));
+          const minutes = Math.floor(safe / 60);
+          const remainder = String(safe % 60).padStart(2, '0');
+          return `${minutes}:${remainder}`;
+        }
+
+        function laneX(lane) {
+          return 355 + lane * 125;
+        }
+
+        function updateMemoryPanel() {
+          memorySequence.replaceChildren();
+          if (state.stage !== 'bosque') {
+            const text = document.createElement('span');
+            text.className = 'game-note';
+            text.textContent = 'Aún en el camino.';
+            memorySequence.append(text);
+          } else {
+            state.sequence.forEach((symbol) => {
+              const element = document.createElement('span');
+              element.className = `memory-symbol${state.memoryReveal ? '' : ' is-hidden'}`;
+              element.textContent = state.memoryReveal ? (symbol === 'P' ? 'P' : 'D') : '·';
+              element.setAttribute('aria-label', state.memoryReveal ? (symbol === 'P' ? 'Púa' : 'Puñal') : 'Símbolo oculto');
+              memorySequence.append(element);
+            });
+          }
+          memoryInput.replaceChildren();
+          if (!state.input.length) {
+            const text = document.createElement('span');
+            text.className = 'game-note';
+            text.textContent = state.stage === 'bosque' ? 'Elige Púa o Puñal.' : '—';
+            memoryInput.append(text);
+          } else {
+            state.input.forEach((symbol, index) => {
+              const element = document.createElement('span');
+              element.className = 'memory-symbol is-input';
+              element.textContent = symbol === 'P' ? 'P' : 'D';
+              element.setAttribute('aria-label', `${index + 1}: ${symbol === 'P' ? 'Púa' : 'Puñal'}`);
+              memoryInput.append(element);
+            });
+          }
+          forestCopy.textContent = state.stage === 'bosque'
+            ? state.memoryReveal ? 'Pista visible: Púa (P) y Puñal (D). Memoriza el orden.' : 'Pista oculta: usa Izquierda para Púa y Derecha para Puñal.'
+            : 'Al llegar a los árboles aparecerá una secuencia de Púa y Puñal.';
+          effortCopy.textContent = `Esfuerzos para repetir la pista: ${state.effort} · Repeticiones: ${state.repetitions}`;
+        }
+
+        function updateUI() {
+          stageValue.textContent = state.stage === 'cabalgata' ? 'Cabalgata' : state.stage === 'bosque' ? 'Bosque' : 'Aldea';
+          progressValue.textContent = `${Math.round(clamp(state.distance / TARGET_DISTANCE, 0, 1) * 100)}%`;
+          integrityValue.textContent = `${'◆'.repeat(state.integrity)}${'◇'.repeat(3 - state.integrity)}`;
+          speedValue.textContent = `${state.speed.toFixed(1)}`;
+          timeValue.textContent = formatTime(state.elapsed);
+          pointsValue.textContent = `${Math.round(state.distance * 0.8 + state.shortcutBonus)}`;
+          routeProgress.style.width = `${clamp(state.distance / TARGET_DISTANCE, 0, 1) * 100}%`;
+          integritySeals.replaceChildren();
+          for (let index = 0; index < 3; index += 1) {
+            const seal = document.createElement('span');
+            seal.className = `seal${index >= state.integrity ? ' is-lost' : ''}`;
+            seal.textContent = index < state.integrity ? '◆' : '◇';
+            seal.setAttribute('aria-label', index < state.integrity ? 'Sello intacto' : 'Sello perdido');
+            integritySeals.append(seal);
+          }
+
+          const riding = state.stage === 'cabalgata';
+          const forest = state.stage === 'bosque';
+          leftButton.textContent = forest ? 'Púa ←' : '← Izquierda';
+          rightButton.textContent = forest ? 'Puñal →' : 'Derecha →';
+          leftButton.setAttribute('aria-label', forest ? 'Introducir símbolo Púa' : 'Mover al carril izquierdo');
+          rightButton.setAttribute('aria-label', forest ? 'Introducir símbolo Puñal' : 'Mover al carril derecho');
+          jumpButton.textContent = forest ? (state.effort > 0 ? `↺ Repetir pista (${state.effort})` : '↺ Sin esfuerzos') : state.jumpTime > 0 ? '↟ En el aire' : '↟ Saltar';
+          jumpButton.setAttribute('aria-label', forest ? 'Repetir la pista con un esfuerzo' : 'Saltar un obstáculo');
+          interactButton.textContent = forest ? '✦ Validar mensaje' : '✦ Interactuar';
+          interactButton.setAttribute('aria-label', forest ? 'Validar la secuencia del mensaje' : 'Interactuar con el camino');
+          actionNote.textContent = forest
+            ? state.memoryReveal ? 'Pista visible: espera, memoriza y luego introduce la secuencia.' : 'Púa = Izquierda · Puñal = Derecha · valida con Interactuar.'
+            : riding ? 'Tres carriles. El aviso del río llegará antes de que tengas que saltar.' : 'La entrega está completa.';
+          const available = state.session === 'playing';
+          [leftButton, rightButton, jumpButton, interactButton].forEach((button) => setAvailability(button, available));
+        }
+
+        function setAvailability(button, available) {
+          button.setAttribute('aria-disabled', 'false');
+          button.dataset.available = String(available);
+          button.classList.toggle('is-unavailable', !available);
+        }
+
+        function drawCanvas() {
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.restore();
+          const rect = canvas.getBoundingClientRect();
+          const scaleX = (rect.width || WORLD_WIDTH) / WORLD_WIDTH;
+          const scaleY = (rect.height || WORLD_HEIGHT) / WORLD_HEIGHT;
+          ctx.save();
+          ctx.setTransform(scaleX * dpr, 0, 0, scaleY * dpr, 0, 0);
+          if (state.stage === 'bosque' || state.stage === 'aldea') drawForestScene();
+          else drawRoadScene();
+          drawEffects();
+          if (state.invulnerable > 0 && state.stage === 'cabalgata') drawInvulnerability();
+          if (state.paused) drawPauseCard();
+          ctx.restore();
+        }
+
+        function drawRoadScene() {
+          ctx.fillStyle = '#b97567';
+          ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+          ctx.fillStyle = '#c78a6d';
+          ctx.fillRect(0, 0, WORLD_WIDTH, 185);
+          ctx.fillStyle = '#e0b06f';
+          ctx.beginPath();
+          ctx.arc(745, 116, 47, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 245, 217, 0.2)';
+          ctx.beginPath();
+          ctx.arc(745, 116, 70, 0, Math.PI * 2);
+          ctx.fill();
+          drawCloud(255, 96, 0.8);
+          drawCloud(580, 145, 0.55);
+          ctx.fillStyle = '#526654';
+          ctx.beginPath();
+          ctx.moveTo(0, 300);
+          ctx.lineTo(145, 213);
+          ctx.lineTo(290, 304);
+          ctx.lineTo(438, 230);
+          ctx.lineTo(595, 305);
+          ctx.lineTo(775, 212);
+          ctx.lineTo(960, 290);
+          ctx.lineTo(960, 435);
+          ctx.lineTo(0, 435);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#304d3f';
+          ctx.fillRect(0, 357, WORLD_WIDTH, 80);
+
+          ctx.fillStyle = '#7e5b45';
+          ctx.beginPath();
+          ctx.moveTo(290, 244);
+          ctx.lineTo(665, 244);
+          ctx.lineTo(915, 540);
+          ctx.lineTo(35, 540);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#a77735';
+          ctx.beginPath();
+          ctx.moveTo(320, 244);
+          ctx.lineTo(350, 244);
+          ctx.lineTo(240, 540);
+          ctx.lineTo(190, 540);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(480, 244);
+          ctx.lineTo(500, 244);
+          ctx.lineTo(545, 540);
+          ctx.lineTo(500, 540);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(640, 244);
+          ctx.lineTo(670, 244);
+          ctx.lineTo(900, 540);
+          ctx.lineTo(850, 540);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#d3b787';
+          for (let index = 0; index < 8; index += 1) ctx.fillRect(145 + index * 96, 495 + (index % 2) * 9, 32, 4);
+          drawRoadSigns();
+          drawObstacles();
+          drawHorse();
+          drawRoadBanner();
+        }
+
+        function drawCloud(x, y, scale) {
+          ctx.fillStyle = 'rgba(248, 237, 207, 0.3)';
+          ctx.beginPath();
+          ctx.arc(x, y, 22 * scale, Math.PI, Math.PI * 2);
+          ctx.arc(x + 27 * scale, y - 8 * scale, 31 * scale, Math.PI, Math.PI * 2);
+          ctx.arc(x + 65 * scale, y, 20 * scale, Math.PI, Math.PI * 2);
+          ctx.lineTo(x + 84 * scale, y + 17 * scale);
+          ctx.lineTo(x - 3 * scale, y + 17 * scale);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        function drawRoadSigns() {
+          ctx.fillStyle = '#624b38';
+          ctx.fillRect(165, 262, 7, 112);
+          ctx.fillStyle = '#d8b66f';
+          ctx.beginPath();
+          ctx.moveTo(172, 268);
+          ctx.lineTo(266, 281);
+          ctx.lineTo(172, 294);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#702e2d';
+          ctx.font = '700 13px Georgia, serif';
+          ctx.fillText('ALDEA', 192, 286);
+        }
+
+        function drawObstacles() {
+          obstacles.forEach((obstacle) => {
+            const relative = obstacle.distance - state.distance;
+            if (obstacle.resolved || relative > 430 || relative < -35) return;
+            const scale = clamp(1 - relative / 500, 0.45, 1.35);
+            const x = laneX(obstacle.lane) + (1 - scale) * (obstacle.lane === 1 ? 0 : obstacle.lane === 0 ? 20 : -20);
+            const y = 342 + (1 - scale) * 50;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+            if (obstacle.type === 'rock') drawRock();
+            if (obstacle.type === 'ditch') drawDitch();
+            if (obstacle.type === 'river') drawRiver();
+            if (obstacle.type === 'shortcutSafe') drawShortcut(false);
+            if (obstacle.type === 'shortcutRisk') drawShortcut(true);
+            ctx.restore();
+          });
+        }
+
+        function drawRock() {
+          ctx.fillStyle = 'rgba(45, 33, 24, 0.35)';
+          ctx.beginPath();
+          ctx.ellipse(0, 17, 35, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#624b38';
+          ctx.beginPath();
+          ctx.moveTo(-30, 12);
+          ctx.lineTo(-22, -20);
+          ctx.lineTo(-4, -34);
+          ctx.lineTo(22, -22);
+          ctx.lineTo(31, 12);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#876f55';
+          ctx.fillRect(-12, -21, 18, 6);
+          ctx.fillStyle = '#f0dcae';
+          ctx.font = '700 13px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('ROCA', 0, -44);
+        }
+
+        function drawDitch() {
+          ctx.fillStyle = 'rgba(45, 33, 24, 0.4)';
+          ctx.beginPath();
+          ctx.ellipse(0, 11, 42, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#2d2118';
+          ctx.beginPath();
+          ctx.ellipse(0, 1, 40, 15, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#a77735';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-28, -11);
+          ctx.lineTo(28, 11);
+          ctx.moveTo(28, -11);
+          ctx.lineTo(-28, 11);
+          ctx.stroke();
+          ctx.fillStyle = '#f0dcae';
+          ctx.font = '700 13px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('SALTA', 0, -26);
+        }
+
+        function drawRiver() {
+          ctx.fillStyle = 'rgba(45, 33, 24, 0.35)';
+          ctx.fillRect(-65, 10, 130, 14);
+          ctx.fillStyle = '#405665';
+          ctx.beginPath();
+          ctx.moveTo(-66, -21);
+          ctx.quadraticCurveTo(-32, -35, 0, -21);
+          ctx.quadraticCurveTo(32, -7, 66, -21);
+          ctx.lineTo(66, 20);
+          ctx.lineTo(-66, 20);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#9eb1b4';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-46, -4);
+          ctx.lineTo(-16, -4);
+          ctx.moveTo(10, 7);
+          ctx.lineTo(44, 7);
+          ctx.stroke();
+          ctx.fillStyle = '#f0dcae';
+          ctx.font = '700 13px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('RÍO · SALTA', 0, -38);
+        }
+
+        function drawShortcut(risky) {
+          ctx.fillStyle = 'rgba(45, 33, 24, 0.3)';
+          ctx.fillRect(-52, 10, 104, 12);
+          ctx.strokeStyle = risky ? '#702e2d' : '#304d3f';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(-38, 8);
+          ctx.lineTo(38, 8);
+          ctx.stroke();
+          ctx.fillStyle = risky ? '#702e2d' : '#304d3f';
+          ctx.beginPath();
+          ctx.moveTo(38, 8);
+          ctx.lineTo(23, -2);
+          ctx.lineTo(23, 18);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#f0dcae';
+          ctx.font = '700 13px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(risky ? 'RIESGO' : 'ATAJO', 0, -16);
+        }
+
+        function drawHorse() {
+          const jump = jumpAmount();
+          const x = laneX(state.lane);
+          const y = 419 - jump * 88;
+          ctx.fillStyle = 'rgba(45, 33, 24, 0.38)';
+          ctx.beginPath();
+          ctx.ellipse(x, 433, 42 - jump * 18, 9 - jump * 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.fillStyle = '#702e2d';
+          ctx.beginPath();
+          ctx.ellipse(0, -30, 48, 25, -0.08, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#4f2226';
+          ctx.beginPath();
+          ctx.ellipse(40, -57, 20, 22, 0.28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#2d2118';
+          ctx.beginPath();
+          ctx.moveTo(49, -76);
+          ctx.lineTo(69, -92);
+          ctx.lineTo(61, -62);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#2d2118';
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(-25, -10);
+          ctx.lineTo(-30, 29);
+          ctx.moveTo(24, -10);
+          ctx.lineTo(30, 29);
+          ctx.stroke();
+          ctx.fillStyle = '#304d3f';
+          ctx.beginPath();
+          ctx.moveTo(-13, -56);
+          ctx.lineTo(12, -92);
+          ctx.lineTo(31, -63);
+          ctx.lineTo(18, -23);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#624b38';
+          ctx.beginPath();
+          ctx.arc(5, -102, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#d8b66f';
+          ctx.fillRect(-11, -112, 31, 6);
+          ctx.strokeStyle = '#d8b66f';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(25, -77);
+          ctx.lineTo(76, -105);
+          ctx.stroke();
+          ctx.fillStyle = '#d8b66f';
+          ctx.fillRect(-2, -24, 34, 6);
+          ctx.restore();
+        }
+
+        function drawRoadBanner() {
+          ctx.fillStyle = 'rgba(45, 33, 24, 0.78)';
+          ctx.fillRect(18, 18, 330, 35);
+          ctx.fillStyle = '#fff5d9';
+          ctx.font = '700 15px Georgia, serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(`CABALGATA · ${Math.round(state.distance / TARGET_DISTANCE * 100)}%`, 31, 41);
+          if (state.jumpTime > 0) {
+            ctx.fillStyle = '#f0dcae';
+            ctx.font = '700 16px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('EN EL AIRE', 480, 492);
+          }
+        }
+
+        function drawForestScene() {
+          ctx.fillStyle = '#293f37';
+          ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+          ctx.fillStyle = '#53604f';
+          ctx.fillRect(0, 0, WORLD_WIDTH, 190);
+          ctx.fillStyle = '#cf8d69';
+          ctx.beginPath();
+          ctx.arc(760, 108, 45, 0, Math.PI * 2);
+          ctx.fill();
+          for (let x = -30; x < WORLD_WIDTH + 80; x += 90) drawTree(x, 274 + (x % 4) * 12, 0.8 + (x % 3) * 0.08);
+          ctx.fillStyle = '#304d3f';
+          ctx.fillRect(0, 340, WORLD_WIDTH, 200);
+          ctx.fillStyle = '#8a624b';
+          ctx.beginPath();
+          ctx.moveTo(310, 540);
+          ctx.lineTo(420, 321);
+          ctx.lineTo(540, 321);
+          ctx.lineTo(700, 540);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#c49a67';
+          ctx.fillRect(424, 296, 112, 76);
+          ctx.fillStyle = '#702e2d';
+          ctx.beginPath();
+          ctx.moveTo(406, 300);
+          ctx.lineTo(480, 245);
+          ctx.lineTo(554, 300);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#2d2118';
+          ctx.fillRect(463, 329, 35, 43);
+          ctx.fillStyle = '#d8b66f';
+          ctx.fillRect(432, 312, 15, 16);
+          ctx.fillRect(513, 312, 15, 16);
+          drawForestHorse();
+          drawMemoryCard();
+          ctx.fillStyle = 'rgba(45, 33, 24, 0.78)';
+          ctx.fillRect(18, 18, 380, 35);
+          ctx.fillStyle = '#fff5d9';
+          ctx.font = '700 15px Georgia, serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(state.stage === 'aldea' ? 'ALDEA · MENSAJE ENTREGADO' : 'BOSQUE · CLAVE DE LA ALDEA', 31, 41);
+        }
+
+        function drawTree(x, y, scale) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(scale, scale);
+          ctx.fillStyle = '#21392f';
+          ctx.fillRect(-9, 0, 18, 155);
+          ctx.fillStyle = '#304d3f';
+          ctx.beginPath();
+          ctx.moveTo(0, -105);
+          ctx.lineTo(54, -10);
+          ctx.lineTo(29, -13);
+          ctx.lineTo(74, 48);
+          ctx.lineTo(29, 40);
+          ctx.lineTo(61, 92);
+          ctx.lineTo(-61, 92);
+          ctx.lineTo(-29, 40);
+          ctx.lineTo(-74, 48);
+          ctx.lineTo(-29, -13);
+          ctx.lineTo(-54, -10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function drawForestHorse() {
+          ctx.save();
+          ctx.translate(245, 394);
+          ctx.fillStyle = '#702e2d';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 45, 24, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#4f2226';
+          ctx.beginPath();
+          ctx.ellipse(39, -28, 18, 20, 0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#2d2118';
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(-25, 15);
+          ctx.lineTo(-29, 50);
+          ctx.moveTo(25, 15);
+          ctx.lineTo(29, 50);
+          ctx.stroke();
+          ctx.fillStyle = '#304d3f';
+          ctx.fillRect(-15, -56, 28, 40);
+          ctx.fillStyle = '#624b38';
+          ctx.beginPath();
+          ctx.arc(0, -67, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function drawMemoryCard() {
+          if (state.forestIntro > 0) {
+            ctx.fillStyle = 'rgba(79, 34, 38, 0.88)';
+            ctx.fillRect(335, 105, 290, 125);
+            ctx.fillStyle = '#fff5d9';
+            ctx.font = '700 24px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('ANTES DE QUE CAIGA LA NOCHE', 480, 153);
+            ctx.font = '16px Georgia, serif';
+            ctx.fillText('La aldea guarda una clave.', 480, 186);
+            return;
+          }
+          ctx.fillStyle = 'rgba(45, 33, 24, 0.9)';
+          ctx.fillRect(327, 95, 306, 153);
+          ctx.strokeStyle = '#d8b66f';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(338, 106, 284, 131);
+          ctx.fillStyle = '#f0dcae';
+          ctx.font = '700 18px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(state.memoryReveal ? 'MEMORIZA LA CLAVE' : 'REPRODUCE LA CLAVE', 480, 133);
+          state.sequence.forEach((symbol, index) => {
+            const x = 390 + index * 61;
+            if (state.memoryReveal) {
+              ctx.fillStyle = symbol === 'P' ? '#a77735' : '#405665';
+              ctx.beginPath();
+              ctx.arc(x, 180, 22, 0, Math.PI * 2);
+              ctx.fill();
+              drawSymbol(x, 180, symbol, '#fff5d9');
+            } else {
+              ctx.fillStyle = '#624b38';
+              ctx.fillRect(x - 18, 162, 36, 36);
+              ctx.fillStyle = '#d8b66f';
+              ctx.font = '700 24px Georgia, serif';
+              ctx.fillText('·', x, 188);
+            }
+          });
+          if (!state.memoryReveal && state.input.length) {
+            ctx.fillStyle = '#d8b66f';
+            ctx.font = '14px Georgia, serif';
+            ctx.fillText(`Tu respuesta: ${state.input.map((symbol) => symbol === 'P' ? 'P' : 'D').join(' · ')}`, 480, 226);
+          }
+        }
+
+        function drawSymbol(x, y, symbol, color) {
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = 4;
+          if (symbol === 'P') {
+            ctx.beginPath();
+            ctx.moveTo(x, y + 13);
+            ctx.lineTo(x, y - 13);
+            ctx.moveTo(x - 8, y - 5);
+            ctx.lineTo(x, y - 16);
+            ctx.lineTo(x + 8, y - 5);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(x - 10, y + 13);
+            ctx.lineTo(x + 10, y - 13);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x + 10, y - 13);
+            ctx.lineTo(x + 4, y - 11);
+            ctx.lineTo(x + 8, y - 5);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        function drawEffects() {
+          state.effects.forEach((effect) => {
+            ctx.save();
+            ctx.globalAlpha = clamp(effect.life / effect.maxLife, 0, 1);
+            ctx.fillStyle = effect.color;
+            ctx.font = '700 16px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(effect.text, effect.x, effect.y);
+            ctx.restore();
+          });
+        }
+
+        function drawInvulnerability() {
+          ctx.strokeStyle = 'rgba(216, 182, 111, 0.8)';
+          ctx.lineWidth = 4;
+          ctx.setLineDash([8, 7]);
+          ctx.beginPath();
+          ctx.arc(laneX(state.lane), 376, 64, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        function drawPauseCard() {
+          ctx.fillStyle = 'rgba(79, 34, 38, 0.86)';
+          ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+          ctx.fillStyle = '#fff5d9';
+          ctx.font = '700 32px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('CAMINO EN PAUSA', WORLD_WIDTH / 2, WORLD_HEIGHT / 2);
+          ctx.font = '16px Georgia, serif';
+          ctx.fillText('Pulsa Esc o vuelve a la ventana para continuar', WORLD_WIDTH / 2, WORLD_HEIGHT / 2 + 32);
+        }
+
+        function resizeCanvas() {
+          const rect = canvas.getBoundingClientRect();
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.max(1, Math.round(WORLD_WIDTH * dpr));
+          canvas.height = Math.max(1, Math.round(WORLD_HEIGHT * dpr));
+          const scaleX = (rect.width || WORLD_WIDTH) / WORLD_WIDTH;
+          const scaleY = (rect.height || WORLD_HEIGHT) / WORLD_HEIGHT;
+          ctx.setTransform(scaleX * dpr, 0, 0, scaleY * dpr, 0, 0);
+        }
+
+        function togglePause() {
+          if (state.session !== 'playing') {
+            announce('La pausa solo hace falta durante el camino o la clave.');
+            return;
+          }
+          state.paused = !state.paused;
+          announce(state.paused ? 'Camino en pausa. Pulsa Esc para reanudar.' : 'El mensajero retoma el camino.');
+          updateUI();
+        }
+
+        function frame(now) {
+          const delta = Math.min(Math.max((now - lastFrame) / 1000, 0), 0.05);
+          lastFrame = now;
+          if (state.session === 'playing' && !state.paused) {
+            if (state.stage === 'cabalgata') updateRide(delta);
+            if (state.stage === 'bosque') updateForest(delta);
+          } else {
+            updateParticles(delta);
+          }
+          drawCanvas();
+          updateUI();
+          requestAnimationFrame(frame);
+        }
+
+        leftButton.addEventListener('click', () => moveLane(-1));
+        rightButton.addEventListener('click', () => moveLane(1));
+        jumpButton.addEventListener('click', jump);
+        interactButton.addEventListener('click', interact);
+        $('#btn-jugar').addEventListener('click', startGame);
+        retryButton.addEventListener('click', startGame);
+
+        document.addEventListener('keydown', (event) => {
+          const key = event.key.toLowerCase();
+          const isNativeControl = event.target instanceof HTMLElement && ['BUTTON', 'A', 'SELECT', 'INPUT', 'TEXTAREA'].includes(event.target.tagName);
+          if (isNativeControl && key !== 'escape') return;
+          if (['arrowleft', 'arrowright', 'arrowup', ' ', 'e', 'enter', 'escape'].includes(key)) event.preventDefault();
+          if (key === 'arrowleft') moveLane(-1);
+          if (key === 'arrowright') moveLane(1);
+          if (key === 'arrowup' || key === ' ') jump();
+          if (key === 'e' || key === 'enter') interact();
+          if (key === 'escape') togglePause();
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && state.session === 'playing' && !state.paused) {
+            state.paused = true;
+            state.pausedByVisibility = true;
+            announce('Partida en pausa mientras estás fuera.');
+          } else if (!document.hidden && state.pausedByVisibility) {
+            state.paused = false;
+            state.pausedByVisibility = false;
+            announce('El mensajero retoma el camino.');
+          }
+          updateUI();
+        });
+
+        window.addEventListener('resize', resizeCanvas, { passive: true });
+        resizeCanvas();
+        updateMemoryPanel();
+        updateUI();
+        drawCanvas();
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
